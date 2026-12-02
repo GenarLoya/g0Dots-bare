@@ -40,7 +40,8 @@ fi
 echo ""
 echo "📦 Instalando dependencias..."
 
-paru -S --sudoloop - < <(cat << 'EOF'
+# --needed: no reinstala lo que ya está al día.
+paru -S --needed --sudoloop - < <(cat << 'EOF'
 hyprland
 waybar
 satty
@@ -79,6 +80,7 @@ elephant-providerlist-bin
 mako
 libnotify
 imagemagick
+python
 EOF
 )
 
@@ -93,6 +95,13 @@ if [ ! -d "$DOTFILES" ]; then
     git --git-dir="$DOTFILES" --work-tree="$HOME" checkout main 2>&1 || git --git-dir="$DOTFILES" --work-tree="$HOME" checkout master 2>&1 || true
     git --git-dir="$DOTFILES" config --local status.showUntrackedFiles no
 fi
+
+# Archivos por máquina que nunca se suben al repo.
+EXCLUDE="$DOTFILES/info/exclude"
+mkdir -p "$(dirname "$EXCLUDE")"
+for f in .config/machine/machine.env .config/ghostty/machine.ghostty; do
+    grep -qxF "$f" "$EXCLUDE" 2>/dev/null || echo "$f" >> "$EXCLUDE"
+done
 
 # -------------------------
 # 4. Crear ~/.local/bin y dot alias
@@ -121,12 +130,40 @@ fi
 echo ""
 echo "⚙️  Configuraciones..."
 
-# Walker + Elephant: config, tema g0 y menús vienen en los dotfiles
-# (~/.config/walker, ~/.config/elephant/menus).
+# Config por máquina (teclado, tamaño de fuente de la terminal...).
+if [ ! -f "$HOME/.config/machine/machine.env" ] && [ -f "$HOME/.config/machine/machine.env.example" ]; then
+    cp "$HOME/.config/machine/machine.env.example" "$HOME/.config/machine/machine.env"
+    echo "📝 Creado ~/.config/machine/machine.env (ajústalo para esta máquina)"
+fi
 
-# Servicios necesarios para bluetooth (waybar) y red (iwd).
+# Scripts usados por Waybar, Walker y los atajos.
+chmod +x "$HOME"/.config/scripts/*.sh "$HOME"/.config/scripts/*.py 2>/dev/null || true
+
+# Bluetooth.
 sudo systemctl enable --now bluetooth.service 2>/dev/null || true
+
+# Red: iwd gestiona el WiFi (menú de Walker / impala).
 sudo systemctl enable --now iwd.service 2>/dev/null || true
+
+# NetworkManager choca con iwd por el control de la interfaz WiFi.
+if systemctl is-active --quiet NetworkManager; then
+    read -p "NetworkManager está activo y choca con iwd. ¿Desactivarlo? [y/N]: " -n 1 -r
+    echo
+    if [[ $REPLY =~ ^[Yy]$ ]]; then
+        sudo systemctl disable --now NetworkManager
+    fi
+fi
+
+# IP por DHCP: si no la da systemd-networkd, dhcpcd ni NetworkManager, que la dé iwd.
+if ! systemctl is-active --quiet systemd-networkd && ! systemctl is-active --quiet dhcpcd \
+   && ! systemctl is-active --quiet NetworkManager \
+   && [ ! -f /etc/iwd/main.conf ]; then
+    echo "🌐 Activando la configuración de red integrada de iwd (DHCP)..."
+    sudo mkdir -p /etc/iwd
+    printf '[General]\nEnableNetworkConfiguration=true\n' | sudo tee /etc/iwd/main.conf >/dev/null
+    sudo systemctl enable --now systemd-resolved.service 2>/dev/null || true
+    sudo systemctl restart iwd.service 2>/dev/null || true
+fi
 
 echo ""
 echo "=========================================="
@@ -134,8 +171,11 @@ echo "  ✅ Instalación completa!"
 echo "=========================================="
 echo ""
 echo "Notas:"
-echo "  - Elephant y Walker arrancan solos desde ~/.config/hypr/modules/autostart.lua"
-echo "    (o manualmente con: elephant & walker --gapplication-service)"
+echo "  - Elephant, Walker y mako arrancan solos desde ~/.config/hypr/modules/autostart.lua"
+echo "  - Ajusta ~/.config/machine/machine.env (teclado, fuente) y haz: hyprctl reload"
+echo "  - Atajos: Mod+Space launcher · Mod+V clipboard · Mod+Shift+Esc power"
+echo "            Mod+Shift+N WiFi · Mod+Shift+B Bluetooth · Mod+Shift+S captura"
+echo "  - Apps del launcher: blacklist en ~/.config/elephant/desktopapplications.toml"
 echo ""
 echo "Ejecuta para recargar shell:"
 echo "  source ~/.bashrc  # bash"
