@@ -57,6 +57,16 @@ hl.window_rule({
 hl.window_rule({
     name   = "satty-float",
     match  = { class = "com.gabm.satty" },
+    float   = true,
+    center  = true,
+    opacity = "1.0 override 1.0 override",  -- sin transparencia para ver la captura tal cual
+})
+
+-- Impala (WiFi, TUI de iwd) abierto desde Waybar: flotante y centrado
+hl.window_rule({
+    name   = "impala-float",
+    match  = { class = "dev.g0.impala" },
     float  = true,
     center = true,
+    size   = {900, 560},
 })

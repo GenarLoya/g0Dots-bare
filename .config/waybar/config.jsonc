@@ -96,8 +96,10 @@
     "format-off": "󰂲 OFF",
     "format-disabled": "󰂲 {status}",
     "format-connected": "󰂱 {num_connections}",
-    "tooltip-format": "Devices connected: {num_connections}",
-    "on-click": "bluetoothctl power toggle"
+    "tooltip-format": "Devices connected: {num_connections}\nClic: dispositivos · Clic derecho: encender/apagar",
+    // Clic: proveedor bluetooth de Elephant en Walker (Ctrl+F busca, luego emparejar/conectar)
+    "on-click": "walker -m bluetooth",
+    "on-click-right": "bluetoothctl power toggle"
   },
 
   // Red: señal wifi / velocidad ethernet.
@@ -110,6 +112,10 @@
     "tooltip-format-wifi": "{essid} ({frequency} GHz)\n⇣{bandwidthDownBytes}  ⇡{bandwidthUpBytes}",
     "tooltip-format-ethernet": "⇣{bandwidthDownBytes}  ⇡{bandwidthUpBytes}",
     "tooltip-format-disconnected": "Disconnected",
+    // Clic: menú WiFi de Walker (~/.config/elephant/menus/wifi.lua)
+    // Clic derecho: impala (TUI de iwd) para opciones avanzadas
+    "on-click": "walker -m menus:wifi",
+    "on-click-right": "ghostty --class=dev.g0.impala -e impala",
     "interval": 3,
     "spacing": 1
   },

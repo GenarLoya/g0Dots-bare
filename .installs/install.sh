@@ -59,7 +59,8 @@ brightnessctl
 wireplumber
 bluez
 bluez-utils
-networkmanager
+iwd
+impala
 polkit-gnome
 ttf-jetbrains-mono-nerd
 noto-fonts-emoji
@@ -75,6 +76,7 @@ elephant-calc-bin
 elephant-websearch-bin
 elephant-runner-bin
 elephant-providerlist-bin
+elephant-bluetooth-bin
 imagemagick
 EOF
 )
@@ -121,9 +123,9 @@ echo "⚙️  Configuraciones..."
 # Walker + Elephant: config, tema g0 y menús vienen en los dotfiles
 # (~/.config/walker, ~/.config/elephant/menus).
 
-# Servicios necesarios para bluetooth (waybar) y red (NetworkManager).
+# Servicios necesarios para bluetooth (waybar) y red (iwd).
 sudo systemctl enable --now bluetooth.service 2>/dev/null || true
-sudo systemctl enable --now NetworkManager.service 2>/dev/null || true
+sudo systemctl enable --now iwd.service 2>/dev/null || true
 
 echo ""
 echo "=========================================="

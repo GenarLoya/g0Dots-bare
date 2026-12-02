@@ -2,13 +2,13 @@
 # Solo se sobreescriben las claves que cambian respecto al default:
 # https://github.com/abenz1267/walker/blob/master/resources/config.toml
 
-theme = "g0"                 # ~/.config/walker/themes/g0/style.css
+theme = "aura"               # ~/.config/walker/themes/aura/style.css (también existe g0)
 close_when_open = true       # el mismo atajo abre y cierra (como el toggle de Vicinae)
 click_to_close = true
 selection_wrap = true
 
 [placeholders]
-"default" = { input = "Buscar", list = "Sin resultados" }
+"default" = { input = "Search", list = "No results" }
 
 [keybinds]
 close = ["Escape"]
@@ -22,3 +22,25 @@ empty = ["desktopapplications"]
 
 # Prefijos para ir directo a un proveedor:
 #   =  calculadora   :  clipboard   >  comando   /  archivos   .  símbolos   $  ventanas
+
+# Teclas de las acciones. Se combinan con las de Walker por defecto.
+[providers.actions]
+"menus:wifi" = [
+  { action = "connect", default = true, bind = "Return", after = "Close" },
+  { action = "disconnect", default = true, bind = "Return", after = "AsyncReload" },
+  { action = "forget", label = "forget", bind = "ctrl d", after = "AsyncReload" },
+  { action = "scan", default = true, bind = "Return", after = "AsyncReload" },
+  { action = "toggle", default = true, bind = "Return", after = "AsyncReload" },
+]
+# Igual que el default de Walker, pero "remove" se muestra como "forget".
+bluetooth = [
+  { action = "find", bind = "ctrl f", after = "AsyncClearReload" },
+  { action = "remove", label = "forget", bind = "ctrl d", after = "AsyncReload" },
+  { action = "trust", bind = "ctrl t", after = "AsyncReload" },
+  { action = "untrust", bind = "ctrl t", after = "AsyncReload" },
+  { action = "pair", bind = "Return", after = "AsyncReload" },
+  { action = "connect", default = true, bind = "Return", after = "AsyncReload" },
+  { action = "disconnect", default = true, bind = "Return", after = "AsyncReload" },
+  { action = "power_on", label = "Power On", bind = "ctrl e", after = "AsyncReload" },
+  { action = "power_off", label = "Power Off", bind = "ctrl e", after = "AsyncReload" },
+]
