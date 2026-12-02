@@ -25,6 +25,9 @@ hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(programs.clipboard))
 -- Power menu (~/.config/elephant/menus/power.toml)
 hl.bind(mainMod .. " + SHIFT + ESCAPE", hl.dsp.exec_cmd(programs.powermenu))
 
+-- Captura de una zona de la pantalla -> Satty (anotar, copiar, guardar)
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/.config/scripts/screenshot-region.sh"))
+
 -- Pseudo mode
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 
@@ -49,7 +52,7 @@ end
 
 -- Special workspace (scratchpad)
 hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
+hl.bind(mainMod .. " + SHIFT + M", hl.dsp.window.move({ workspace = "special:magic" }))
 
 -- Scroll workspaces
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))

@@ -52,3 +52,11 @@ hl.window_rule({
     rounding    = 10,
     opacity     = "1.0 override 1.0 override",
 })
+
+-- Satty (editor de capturas): flotante y centrado
+hl.window_rule({
+    name   = "satty-float",
+    match  = { class = "com.gabm.satty" },
+    float  = true,
+    center = true,
+})
