@@ -1,0 +1,9 @@
+# Satty — editor de capturas. Paleta de anotación con colores Aura.
+[general]
+initial-tool = "arrow"
+copy-command = "wl-copy"
+disable-notifications = true
+
+[color-palette]
+# Colores rápidos (1-6 en la barra inferior)
+palette = ["#a277ff", "#61ffca", "#ffca85", "#ff6767", "#82e2ff", "#f694ff"]

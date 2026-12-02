@@ -1,0 +1,43 @@
+/* Satty — tema Aura (daltonmenezes/aura-theme) */
+@define-color aura_bg      #15141b;
+@define-color aura_surface #1b1a23;
+@define-color aura_border  #3d375e;
+@define-color aura_fg      #edecee;
+@define-color aura_accent  #a277ff;
+
+window, .outer_box {
+  background-color: @aura_bg;
+  color: @aura_fg;
+}
+
+.toolbar,
+.toolbar-top,
+.toolbar-bottom {
+  background-color: alpha(@aura_surface, 0.95);
+  color: @aura_fg;
+  border: 1px solid @aura_border;
+}
+
+.toolbar button {
+  color: @aura_fg;
+  background: transparent;
+  border-radius: 6px;
+}
+
+.toolbar button:hover {
+  background-color: alpha(@aura_accent, 0.15);
+}
+
+.toolbar button:checked,
+.toolbar togglebutton:checked,
+.toolbar button:active {
+  background-color: alpha(@aura_accent, 0.3);
+  color: @aura_accent;
+}
+
+.toolbar entry,
+.toolbar spinbutton {
+  background-color: @aura_bg;
+  color: @aura_fg;
+  border: 1px solid @aura_border;
+}
