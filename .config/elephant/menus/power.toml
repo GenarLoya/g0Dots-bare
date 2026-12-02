@@ -1,30 +1,31 @@
-# Menú de energía — se abre con Mod+Shift+Esc (walker -m menus:power).
-# `action` se ejecuta con el `value` de la entrada elegida.
+# Power menu — opens with Mod+Shift+Esc (walker -m menus:power).
+# `action` runs with the `value` of the selected entry.
 name = "power"
-name_pretty = "Energía"
-icon = "system-shutdown"
+name_pretty = "Power"
+icon = "󰐥"
 action = "%VALUE%"
+fixed_order = true   # keep this order; the safe option (Suspend) is selected first
 
 [[entries]]
-text = "Suspender"
-icon = "system-suspend"
-keywords = ["suspend", "sleep", "dormir"]
+text = "Suspend"
+icon = "󰒲"
+keywords = ["suspend", "sleep", "suspender"]
 value = "systemctl suspend"
 
 [[entries]]
-text = "Cerrar sesión"
-icon = "system-log-out"
+text = "Log out"
+icon = "󰍃"
 keywords = ["logout", "exit", "salir"]
 value = "hyprctl dispatch exit"
 
 [[entries]]
-text = "Reiniciar"
-icon = "system-reboot"
-keywords = ["reboot", "restart"]
+text = "Reboot"
+icon = "󰜉"
+keywords = ["reboot", "restart", "reiniciar"]
 value = "systemctl reboot"
 
 [[entries]]
-text = "Apagar"
-icon = "system-shutdown"
+text = "Shut down"
+icon = "󰐥"
 keywords = ["shutdown", "poweroff", "apagar"]
 value = "systemctl poweroff"

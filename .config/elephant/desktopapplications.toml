@@ -1,0 +1,12 @@
+# Aplicaciones que muestra el launcher (Mod+Space).
+# Solo se quieren Zed, Helium, Files (Nautilus) y Ghostty: todo lo demás va en
+# la blacklist (regex). Si instalas una app nueva y no quieres verla, añádela
+# aquí y reinicia elephant.
+blacklist = [
+  ".*micro.*",
+  ".*qv4l2.*",
+  ".*qvidcap.*",
+  ".*rofi.*",
+  ".*vicinae.*",
+  ".*xgps.*",
+]

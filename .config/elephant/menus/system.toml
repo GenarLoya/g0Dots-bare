@@ -1,11 +1,11 @@
-# Utilidades del sistema — aparecen al buscar en el launcher.
+# System utilities — show up when searching in the launcher.
 name = "system"
-name_pretty = "Sistema"
-icon = "preferences-system"
+name_pretty = "System"
+icon = "󰒓"
 action = "%VALUE%"
 
 [[entries]]
-text = "Reiniciar Waybar"
-icon = "view-refresh"
+text = "Restart Waybar"
+icon = "󰑐"
 keywords = ["waybar", "restart", "reiniciar", "bar"]
 value = "~/.config/scripts/restart-waybar.sh"
