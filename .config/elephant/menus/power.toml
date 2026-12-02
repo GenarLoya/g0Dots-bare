@@ -1,0 +1,30 @@
+# Menú de energía — se abre con Mod+Shift+Esc (walker -m menus:power).
+# `action` se ejecuta con el `value` de la entrada elegida.
+name = "power"
+name_pretty = "Energía"
+icon = "system-shutdown"
+action = "%VALUE%"
+
+[[entries]]
+text = "Suspender"
+icon = "system-suspend"
+keywords = ["suspend", "sleep", "dormir"]
+value = "systemctl suspend"
+
+[[entries]]
+text = "Cerrar sesión"
+icon = "system-log-out"
+keywords = ["logout", "exit", "salir"]
+value = "hyprctl dispatch exit"
+
+[[entries]]
+text = "Reiniciar"
+icon = "system-reboot"
+keywords = ["reboot", "restart"]
+value = "systemctl reboot"
+
+[[entries]]
+text = "Apagar"
+icon = "system-shutdown"
+keywords = ["shutdown", "poweroff", "apagar"]
+value = "systemctl poweroff"

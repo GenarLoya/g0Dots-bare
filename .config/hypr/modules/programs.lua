@@ -3,14 +3,17 @@
 
 local terminal    = "ghostty"
 local fileManager = "nautilus"
-local clipboard   = "vicinae 'vicinae://launch/clipboard/history?toggle=true'"
-local launcher    = "vicinae toggle"
+local launcher    = "walker"
+local clipboard   = "walker -m clipboard"
+local powermenu   = "walker -m menus:power"
 
--- El launcher y el historial del clipboard los lleva Vicinae (nativo Wayland).
+-- Walker (frontend) + Elephant (backend): launcher, clipboard y menús.
+-- Los menús propios están en ~/.config/elephant/menus/.
 
 return {
     terminal    = terminal,
     fileManager = fileManager,
     clipboard   = clipboard,
     launcher    = launcher,
+    powermenu   = powermenu,
 }

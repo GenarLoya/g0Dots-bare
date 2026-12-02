@@ -14,17 +14,16 @@ hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(programs.fileManager))
 
 -- Launcher (app drawer + command palette)
--- Vicinae (launcher nativo + historial de clipboard integrado).
-hl.bind(mainMod .. " + space", hl.dsp.exec_cmd("vicinae toggle"))
+-- Walker: el mismo atajo abre y cierra (close_when_open en config.toml).
+hl.bind(mainMod .. " + space", hl.dsp.exec_cmd(programs.launcher))
 
 -- Window switcher: Hyprland tiene Alt-Tab nativo (`cyclenext`), lo dejo libre.
 
--- Historial del clipboard (Vicinae, Wayland nativo vía data-control-v1)
--- El parámetro ?toggle=true hace que el atajo cierre la ventana si ya está abierta.
-hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("vicinae 'vicinae://launch/clipboard/history?toggle=true'"))
+-- Historial del clipboard (proveedor clipboard de Elephant)
+hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(programs.clipboard))
 
--- Power menu (Vicinae)
-hl.bind(mainMod .. " + SHIFT + ESCAPE", hl.dsp.exec_cmd("vicinae 'vicinae://launch/power'"))
+-- Power menu (~/.config/elephant/menus/power.toml)
+hl.bind(mainMod .. " + SHIFT + ESCAPE", hl.dsp.exec_cmd(programs.powermenu))
 
 -- Pseudo mode
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())

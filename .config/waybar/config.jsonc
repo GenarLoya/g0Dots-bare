@@ -76,17 +76,17 @@
     "tooltip-format": "{id}"
   },
 
-  // Lanzador de aplicaciones (Vicinae).
+  // Lanzador de aplicaciones (Walker).
   "custom/launcher": {
     "format": "󰣇",
-    "on-click": "vicinae toggle",
+    "on-click": "walker",
     "tooltip": true
   },
 
-  // Historial del clipboard (Vicinae, Wayland nativo).
+  // Historial del clipboard (Walker + Elephant).
   "custom/clipboard": {
     "format": "󰅌",
-    "on-click": "vicinae 'vicinae://launch/clipboard/history?toggle=true'",
+    "on-click": "walker -m clipboard",
     "tooltip": true
   },
 

@@ -7,7 +7,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("waybar -c ~/.config/waybar/config.jsonc -s ~/.config/waybar/style.css")
     hl.exec_cmd("~/.config/hypr/scripts/start-graphical-session.sh")
     hl.exec_cmd("awww-daemon")
-    -- Vicinae: launcher + gestor del clipboard (Wayland nativo, data-control-v1).
-    hl.exec_cmd("vicinae server")
+    -- Elephant (backend de búsqueda/clipboard) + Walker como servicio (abre al instante).
+    hl.exec_cmd("elephant")
+    hl.exec_cmd("walker --gapplication-service")
     hl.exec_cmd("sleep 2 && ~/.config/hypr/scripts/random-wallpaper.sh")
 end)

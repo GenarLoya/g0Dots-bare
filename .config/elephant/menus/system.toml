@@ -1,0 +1,11 @@
+# Utilidades del sistema — aparecen al buscar en el launcher.
+name = "system"
+name_pretty = "Sistema"
+icon = "preferences-system"
+action = "%VALUE%"
+
+[[entries]]
+text = "Reiniciar Waybar"
+icon = "view-refresh"
+keywords = ["waybar", "restart", "reiniciar", "bar"]
+value = "~/.config/scripts/restart-waybar.sh"

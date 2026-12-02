@@ -1,0 +1,24 @@
+# Walker — launcher (frontend). La búsqueda la hace Elephant (backend).
+# Solo se sobreescriben las claves que cambian respecto al default:
+# https://github.com/abenz1267/walker/blob/master/resources/config.toml
+
+theme = "g0"                 # ~/.config/walker/themes/g0/style.css
+close_when_open = true       # el mismo atajo abre y cierra (como el toggle de Vicinae)
+click_to_close = true
+selection_wrap = true
+
+[placeholders]
+"default" = { input = "Buscar", list = "Sin resultados" }
+
+[keybinds]
+close = ["Escape"]
+next = ["Down", "ctrl n", "ctrl j"]
+previous = ["Up", "ctrl p", "ctrl k"]
+
+[providers]
+# Lo que se busca al escribir en el launcher (Mod+Space).
+default = ["desktopapplications", "calc", "menus", "websearch"]
+empty = ["desktopapplications"]
+
+# Prefijos para ir directo a un proveedor:
+#   =  calculadora   :  clipboard   >  comando   /  archivos   .  símbolos   $  ventanas

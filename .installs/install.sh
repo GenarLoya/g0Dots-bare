@@ -66,7 +66,16 @@ noto-fonts-emoji
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk
 xdg-utils
-vicinae-bin
+walker
+elephant-bin
+elephant-desktopapplications-bin
+elephant-clipboard-bin
+elephant-menus-bin
+elephant-calc-bin
+elephant-websearch-bin
+elephant-runner-bin
+elephant-providerlist-bin
+imagemagick
 EOF
 )
 
@@ -109,9 +118,8 @@ fi
 echo ""
 echo "⚙️  Configuraciones..."
 
-# Vicinae (launcher + historial de clipboard): directorio de temas.
-# El tema aura.toml viene incluido en los dotfiles.
-mkdir -p "$HOME/.local/share/vicinae/themes"
+# Walker + Elephant: config, tema g0 y menús vienen en los dotfiles
+# (~/.config/walker, ~/.config/elephant/menus).
 
 # Servicios necesarios para bluetooth (waybar) y red (NetworkManager).
 sudo systemctl enable --now bluetooth.service 2>/dev/null || true
@@ -123,8 +131,8 @@ echo "  ✅ Instalación completa!"
 echo "=========================================="
 echo ""
 echo "Notas:"
-echo "  - Vicinae arranca solo desde ~/.config/hypr/modules/autostart.lua"
-echo "    (o manualmente con: vicinae server)"
+echo "  - Elephant y Walker arrancan solos desde ~/.config/hypr/modules/autostart.lua"
+echo "    (o manualmente con: elephant & walker --gapplication-service)"
 echo ""
 echo "Ejecuta para recargar shell:"
 echo "  source ~/.bashrc  # bash"
