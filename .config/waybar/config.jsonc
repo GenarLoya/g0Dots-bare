@@ -97,8 +97,8 @@
     "format-disabled": "󰂲 {status}",
     "format-connected": "󰂱 {num_connections}",
     "tooltip-format": "Devices connected: {num_connections}\nClic: dispositivos · Clic derecho: encender/apagar",
-    // Clic: proveedor bluetooth de Elephant en Walker (Ctrl+F busca, luego emparejar/conectar)
-    "on-click": "walker -m bluetooth",
+    // Clic: menú Bluetooth de Walker (~/.config/elephant/menus/bluetooth.lua)
+    "on-click": "walker -m menus:bluetooth",
     "on-click-right": "bluetoothctl power toggle"
   },
 

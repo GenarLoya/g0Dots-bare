@@ -26,21 +26,17 @@ empty = ["desktopapplications"]
 # Teclas de las acciones. Se combinan con las de Walker por defecto.
 [providers.actions]
 "menus:wifi" = [
-  { action = "connect", default = true, bind = "Return", after = "Close" },
+  { action = "connect", default = true, bind = "Return", after = "AsyncReload" },
+  { action = "connect_new", label = "connect", default = true, bind = "Return", after = "Close" },
   { action = "disconnect", default = true, bind = "Return", after = "AsyncReload" },
   { action = "forget", label = "forget", bind = "ctrl d", after = "AsyncReload" },
   { action = "scan", default = true, bind = "Return", after = "AsyncReload" },
   { action = "toggle", default = true, bind = "Return", after = "AsyncReload" },
 ]
-# Igual que el default de Walker, pero "remove" se muestra como "forget".
-bluetooth = [
-  { action = "find", bind = "ctrl f", after = "AsyncClearReload" },
-  { action = "remove", label = "forget", bind = "ctrl d", after = "AsyncReload" },
-  { action = "trust", bind = "ctrl t", after = "AsyncReload" },
-  { action = "untrust", bind = "ctrl t", after = "AsyncReload" },
-  { action = "pair", bind = "Return", after = "AsyncReload" },
+"menus:bluetooth" = [
   { action = "connect", default = true, bind = "Return", after = "AsyncReload" },
   { action = "disconnect", default = true, bind = "Return", after = "AsyncReload" },
-  { action = "power_on", label = "Power On", bind = "ctrl e", after = "AsyncReload" },
-  { action = "power_off", label = "Power Off", bind = "ctrl e", after = "AsyncReload" },
+  { action = "forget", label = "forget", bind = "ctrl d", after = "AsyncReload" },
+  { action = "scan", default = true, bind = "Return", after = "AsyncReload" },
+  { action = "toggle", default = true, bind = "Return", after = "AsyncReload" },
 ]

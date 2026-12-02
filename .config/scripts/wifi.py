@@ -9,8 +9,10 @@ Uso:
   wifi.py disconnect | scan | toggle
 """
 import json
+import re
 import subprocess
 import sys
+import time
 
 IWD = "net.connman.iwd"
 
@@ -42,9 +44,41 @@ def station(objs):
     sys.exit("iwd: no WiFi device found")
 
 
-def notify_fail(msg):
-    # Sin daemon de notificaciones: mostramos el error en un menú de Walker.
-    subprocess.run(["walker", "--dmenu", "-p", msg], input="OK\n", text=True)
+
+
+def notify(title, body="", ok=True):
+    # Sin daemon/libnotify instalado no debe romper la acción.
+    try:
+        subprocess.run(["notify-send", "-a", "WiFi", "-i",
+                        "network-wireless" if ok else "dialog-error",
+                        "-u", "normal" if ok else "critical", title, body])
+    except FileNotFoundError:
+        pass
+
+
+def reopen_menu():
+    # Pequeña pausa para que la ventana anterior de Walker termine de cerrarse
+    # (si no, close_when_open podría cerrar el menú recién abierto).
+    subprocess.Popen(["sh", "-c", "sleep 0.2; exec walker -m menus:wifi"],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+
+
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
+def last_line(r):
+    """Última línea útil de la salida de iwctl, sin códigos de color."""
+    out = ANSI.sub("", r.stdout + r.stderr)
+    lines = [l.strip() for l in out.splitlines() if l.strip()]
+    return lines[-1] if lines else ""
+
+
+def connected_to(name):
+    objs = objects()
+    _, _, st = station(objs)
+    net = st.get("ConnectedNetwork")
+    return bool(net) and objs[net][f"{IWD}.Network"]["Name"] == name
 
 
 def cmd_list():
@@ -73,37 +107,79 @@ def cmd_status():
     print("\t".join([dev["Name"], "1" if dev.get("Powered") else "0", st.get("State", "off"), connected]))
 
 
+def show_loading(name):
+    """Ventana compacta de Walker con "Connecting to …" mientras iwd autentica."""
+    p = subprocess.Popen(["walker", "--dmenu", "--nosearch", "--nohints", "--hideqa",
+                          "--width", "420", "--height", "1"],
+                         stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         text=True, start_new_session=True)
+    p.stdin.write(f"󰤨  Connecting to {name}…\n")
+    p.stdin.close()
+    return p
+
+
+def close_loading(p):
+    # Si el usuario no la cerró ya (Esc), se cierra para dar paso al menú.
+    if p.poll() is None:
+        subprocess.run(["walker", "--close"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            p.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            p.kill()
+
+
 def cmd_connect(npath):
     objs = objects()
     _, dev, _ = station(objs)
     net = objs[npath][f"{IWD}.Network"]
     name = net["Name"]
+
     if net.get("KnownNetwork") or net["Type"] == "open":
+        # Sin contraseña: el menú sigue abierto (lo refresca Walker).
         r = subprocess.run(["iwctl", "station", dev["Name"], "connect", name], capture_output=True, text=True)
     else:
         pw = subprocess.run(["walker", "--password", "--inputonly", "--nohints",
                              "--height", "1", "--width", "420", "-p", f"Password for {name}"],
                             capture_output=True, text=True).stdout.rstrip("\n")
-        if not pw:
+        if not pw:  # cancelado: volver al menú sin notificar
+            reopen_menu()
             return
+        # Mientras iwd autentica se muestra "Connecting to …"; al terminar,
+        # bien o mal, se cierra y se vuelve al menú de WiFi.
+        time.sleep(0.2)
+        loading = show_loading(name)
         r = subprocess.run(["iwctl", "--passphrase", pw, "station", dev["Name"], "connect", name],
                            capture_output=True, text=True)
-    if r.returncode != 0:
-        notify_fail(f"Could not connect to {name}")
+        close_loading(loading)
+        reopen_menu()
+
+    # El resultado llega como notificación.
+    if r.returncode == 0 or connected_to(name):
+        notify(f"Connected to {name}")
+    else:
+        notify(f"Could not connect to {name}", last_line(r) or "Wrong password or network out of range", ok=False)
 
 
 def cmd_forget(npath):
     objs = objects()
-    known = objs[npath][f"{IWD}.Network"].get("KnownNetwork")
-    if known:
-        call(known, "KnownNetwork", "Forget")
+    net = objs[npath][f"{IWD}.Network"]
+    if net.get("KnownNetwork"):
+        call(net["KnownNetwork"], "KnownNetwork", "Forget")
+        notify(f"Forgot {net['Name']}")
+
+
+def cmd_disconnect():
+    objs = objects()
+    spath, _, st = station(objs)
+    name = objs[st["ConnectedNetwork"]][f"{IWD}.Network"]["Name"] if st.get("ConnectedNetwork") else ""
+    call(spath, "Station", "Disconnect")
+    notify(f"Disconnected from {name}" if name else "Disconnected")
 
 
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     cmd, args = sys.argv[1], sys.argv[2:]
-    objs = None
     if cmd == "list":
         cmd_list()
     elif cmd == "status":
@@ -112,15 +188,20 @@ def main():
         cmd_connect(args[0])
     elif cmd == "forget":
         cmd_forget(args[0])
-    elif cmd in ("disconnect", "scan"):
+    elif cmd == "disconnect":
+        cmd_disconnect()
+    elif cmd == "scan":
         objs = objects()
         spath, _, _ = station(objs)
-        call(spath, "Station", "Disconnect" if cmd == "disconnect" else "Scan")
+        call(spath, "Station", "Scan")
+        notify("Scanning for WiFi networks…", "Reopen the menu in a few seconds")
     elif cmd == "toggle":
         objs = objects()
         dpath, dev, _ = station(objs)
-        new = "false" if dev.get("Powered") else "true"
-        subprocess.run(["busctl", "set-property", IWD, dpath, f"{IWD}.Device", "Powered", "b", new], check=True)
+        on = not dev.get("Powered")
+        subprocess.run(["busctl", "set-property", IWD, dpath, f"{IWD}.Device", "Powered", "b",
+                        "true" if on else "false"], check=True)
+        notify("WiFi on" if on else "WiFi off")
     else:
         sys.exit(__doc__)
 

@@ -7,6 +7,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("waybar -c ~/.config/waybar/config.jsonc -s ~/.config/waybar/style.css")
     hl.exec_cmd("~/.config/hypr/scripts/start-graphical-session.sh")
     hl.exec_cmd("awww-daemon")
+    -- Notificaciones (WiFi, Bluetooth, etc.)
+    hl.exec_cmd("mako")
     -- Modo oscuro para apps GTK/libadwaita (Nautilus, Satty, etc.).
     hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme prefer-dark")
     -- Elephant (backend de búsqueda/clipboard) + Walker como servicio (abre al instante).

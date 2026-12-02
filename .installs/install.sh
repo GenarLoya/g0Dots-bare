@@ -76,7 +76,8 @@ elephant-calc-bin
 elephant-websearch-bin
 elephant-runner-bin
 elephant-providerlist-bin
-elephant-bluetooth-bin
+mako
+libnotify
 imagemagick
 EOF
 )

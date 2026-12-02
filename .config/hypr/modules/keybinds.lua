@@ -25,9 +25,9 @@ hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(programs.clipboard))
 -- Power menu (~/.config/elephant/menus/power.toml)
 hl.bind(mainMod .. " + SHIFT + ESCAPE", hl.dsp.exec_cmd(programs.powermenu))
 
--- WiFi (menú de Walker sobre iwd) y Bluetooth (proveedor de Elephant)
+-- WiFi (iwd) y Bluetooth (BlueZ): menús de Walker con notificaciones
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("walker -m menus:wifi"))
-hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("walker -m bluetooth"))
+hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("walker -m menus:bluetooth"))
 
 -- Captura de una zona de la pantalla -> Satty (anotar, copiar, guardar)
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/.config/scripts/screenshot-region.sh"))

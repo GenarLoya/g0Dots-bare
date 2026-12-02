@@ -71,8 +71,12 @@ function GetEntries()
         -- Las teclas se asignan en ~/.config/walker/config.toml ("menus:wifi").
         if connected then
             entry.Actions = { disconnect = helper .. " disconnect" }
-        else
+        elseif known or sec == "open" then
+            -- Sin contraseña: el menú sigue abierto y se refresca.
             entry.Actions = { connect = helper .. " connect '%VALUE%'" }
+        else
+            -- Pide contraseña: Walker se cierra y wifi.py reabre el menú.
+            entry.Actions = { connect_new = helper .. " connect '%VALUE%'" }
         end
         if known then
             entry.Actions.forget = helper .. " forget '%VALUE%'"
