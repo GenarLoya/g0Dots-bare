@@ -5,7 +5,7 @@ icon = "󰒓"
 action = "%VALUE%"
 
 [[entries]]
-text = "Restart Waybar"
+text = "Restart Ironbar"
 icon = "󰑐"
-keywords = ["waybar", "restart", "reiniciar", "bar"]
-value = "~/.config/scripts/restart-waybar.sh"
+keywords = ["ironbar", "restart", "reiniciar", "bar"]
+value = "~/.config/scripts/restart-ironbar.sh"

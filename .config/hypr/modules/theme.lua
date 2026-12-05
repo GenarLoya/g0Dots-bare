@@ -2,7 +2,7 @@
 -- Managed by dotfiles
 
 -- Border colors (Aura)
--- El borde activo usa el mismo @purple que el workspace activo de waybar.
+-- El borde activo usa el mismo @purple que el workspace activo de la barra (ironbar).
 local active_border = "#a277ff"
 local inactive_border = "#798bb2"
 
