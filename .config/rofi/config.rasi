@@ -1,6 +1,0 @@
-//@theme "/usr/share/rofi/themes/fullscreen-preview.rasi"
-
-// Tema por defecto de rofi: Aura Theme (misma paleta que waybar).
-// Los temas específicos (appdrawer, powermenu) viven en ~/.config/rofi/themes/.
-
-@theme "~/.config/rofi/themes/base.rasi"
