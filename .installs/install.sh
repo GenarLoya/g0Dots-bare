@@ -43,7 +43,7 @@ echo "📦 Instalando dependencias..."
 # --needed: no reinstala lo que ya está al día.
 paru -S --needed --sudoloop - < <(cat << 'EOF'
 hyprland
-waybar
+ironbar
 satty
 grim
 slurp
@@ -58,6 +58,7 @@ starship
 playerctl
 brightnessctl
 wireplumber
+libpulse
 bluez
 bluez-utils
 iwd
@@ -99,7 +100,8 @@ fi
 # Archivos por máquina que nunca se suben al repo.
 EXCLUDE="$DOTFILES/info/exclude"
 mkdir -p "$(dirname "$EXCLUDE")"
-for f in .config/machine/machine.env .config/ghostty/machine.ghostty; do
+for f in .config/machine/machine.env .config/ghostty/machine.ghostty \
+         .config/ironbar/locale/en_US.UTF-8 .config/ironbar/locale/en_US.UTF-8@ironbar; do
     grep -qxF "$f" "$EXCLUDE" 2>/dev/null || echo "$f" >> "$EXCLUDE"
 done
 
@@ -136,14 +138,33 @@ if [ ! -f "$HOME/.config/machine/machine.env" ] && [ -f "$HOME/.config/machine/m
     echo "📝 Creado ~/.config/machine/machine.env (ajústalo para esta máquina)"
 fi
 
-# Scripts usados por Waybar, Walker y los atajos.
-chmod +x "$HOME"/.config/scripts/*.sh "$HOME"/.config/scripts/*.py 2>/dev/null || true
+# Scripts usados por ironbar, Walker y los atajos.
+chmod +x "$HOME"/.config/scripts/*.sh "$HOME"/.config/scripts/*.py \
+         "$HOME"/.config/ironbar/scripts/*.sh 2>/dev/null || true
+
+# Ironbar: locale con días de una letra para el calendario del reloj.
+# launch.sh también lo genera si falta; aquí se deja listo de antemano.
+IRONBAR_LOCALE="$HOME/.config/ironbar/locale"
+if [ -f "$IRONBAR_LOCALE/src/en_US@ironbar" ] && [ ! -d "$IRONBAR_LOCALE/en_US.UTF-8@ironbar" ]; then
+    echo "🕒 Generando locale de ironbar..."
+    (cd "$IRONBAR_LOCALE/src" \
+        && localedef -c -i ./en_US@ironbar -f UTF-8 "$IRONBAR_LOCALE/en_US.UTF-8@ironbar" \
+        && localedef -c -i en_US -f UTF-8 "$IRONBAR_LOCALE/en_US.UTF-8") >/dev/null 2>&1 || true
+fi
 
 # Bluetooth.
 sudo systemctl enable --now bluetooth.service 2>/dev/null || true
 
 # Red: iwd gestiona el WiFi (menú de Walker / impala).
 sudo systemctl enable --now iwd.service 2>/dev/null || true
+
+# Polkit: permite al grupo wheel subir/bajar interfaces de systemd-networkd sin
+# contraseña (opción "Turn Ethernet off/on" del menú WiFi de Walker).
+POLKIT_RULE="$HOME/.config/scripts/50-networkd-wheel.rules"
+if [ -f "$POLKIT_RULE" ] && ! sudo cmp -s "$POLKIT_RULE" /etc/polkit-1/rules.d/50-networkd-wheel.rules; then
+    echo "🔐 Instalando regla de polkit para networkctl up/down..."
+    sudo install -m 644 "$POLKIT_RULE" /etc/polkit-1/rules.d/50-networkd-wheel.rules
+fi
 
 # NetworkManager choca con iwd por el control de la interfaz WiFi.
 if systemctl is-active --quiet NetworkManager; then
@@ -171,7 +192,8 @@ echo "  ✅ Instalación completa!"
 echo "=========================================="
 echo ""
 echo "Notas:"
-echo "  - Elephant, Walker y mako arrancan solos desde ~/.config/hypr/modules/autostart.lua"
+echo "  - ironbar, Elephant, Walker y mako arrancan solos desde ~/.config/hypr/modules/autostart.lua"
+echo "  - Reiniciar la barra: ~/.config/ironbar/scripts/launch.sh (no 'ironbar' a secas)"
 echo "  - Ajusta ~/.config/machine/machine.env (teclado, fuente) y haz: hyprctl reload"
 echo "  - Atajos: Mod+Space launcher · Mod+V clipboard · Mod+Shift+Esc power"
 echo "            Mod+Shift+N WiFi · Mod+Shift+B Bluetooth · Mod+Shift+S captura"

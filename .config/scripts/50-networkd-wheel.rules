@@ -1,0 +1,8 @@
+// Permite a los usuarios del grupo wheel subir/bajar interfaces de
+// systemd-networkd (networkctl up/down) sin contraseña.
+polkit.addRule(function (action, subject) {
+    if (action.id == "org.freedesktop.network1.manage-links" &&
+        subject.isInGroup("wheel") && subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

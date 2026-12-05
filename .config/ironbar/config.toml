@@ -1,0 +1,87 @@
+# Ironbar — réplica de la config de waybar (tema "V1.9b" + paleta Aura).
+#
+#   [launcher][workspaces]        [reloj]        [bt][red][vol][bat][mem][cpu]
+
+position = "top"
+layer = "top"
+anchor_to_edges = true
+height = 26
+popup_gap = 4
+
+[margin]
+top = 0
+bottom = 0
+left = 4
+right = 4
+
+# ---------------- Izquierda ----------------
+
+# Lanzador (Walker).
+[[start]]
+type = "label"
+name = "launcher"
+label = "\U000F08C7"
+tooltip = "Walker"
+on_click_left = "walker"
+
+[[start]]
+type = "workspaces"
+sort = "index"
+all_monitors = false
+
+# ---------------- Centro ----------------
+
+# Reloj + fecha. Clic: calendario.
+[[center]]
+type = "clock"
+format = " %H:%M \U000F0B67 %Y, %d %B - %A"
+format_popup = "%H:%M:%S"
+tooltip = "{{~/.config/ironbar/scripts/calendar.sh}}"
+
+# ---------------- Derecha ----------------
+
+[[end]]
+type = "script"
+name = "bluetooth"
+cmd = "~/.config/ironbar/scripts/status.sh bt"
+mode = "watch"
+tooltip = "Clic: dispositivos · Clic derecho: encender/apagar"
+on_click_left = "walker -m menus:bluetooth"
+on_click_right = "bluetoothctl power toggle"
+
+[[end]]
+type = "script"
+name = "network"
+cmd = "~/.config/ironbar/scripts/status.sh net"
+mode = "watch"
+tooltip = "{{ip -br addr show $(ip route show default | awk 'NR==1{print $5}') | awk '{print $1, $3}'}}"
+on_click_left = "walker -m menus:wifi"
+
+[[end]]
+type = "script"
+name = "pulseaudio"
+cmd = "~/.config/ironbar/scripts/status.sh vol"
+mode = "watch"
+on_click_left = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+on_click_right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+on_scroll_up = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"
+on_scroll_down = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%-"
+
+[[end]]
+type = "script"
+name = "battery"
+cmd = "~/.config/ironbar/scripts/status.sh bat"
+mode = "watch"
+show_if = "ls /sys/class/power_supply/ | grep -q '^BAT'"
+
+[[end]]
+type = "script"
+name = "memory"
+cmd = "~/.config/ironbar/scripts/status.sh mem"
+mode = "watch"
+
+[[end]]
+type = "script"
+name = "cpu"
+cmd = "~/.config/ironbar/scripts/status.sh cpu"
+mode = "watch"

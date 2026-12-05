@@ -10,6 +10,25 @@ Description = "WiFi networks (iwd)"
 SearchName = true
 
 local helper = os.getenv("HOME") .. "/.config/scripts/wifi.py"
+local ethernet = os.getenv("HOME") .. "/.config/scripts/ethernet.sh"
+
+-- Entrada para apagar/encender el ethernet (systemd-networkd).
+local function ethernet_entry()
+    local h = io.popen(ethernet .. " status 2>/dev/null")
+    local line = h and h:read("*l") or ""
+    if h then h:close() end
+    local t = {}
+    for field in (line .. "\t"):gmatch("([^\t]*)\t") do
+        table.insert(t, field)
+    end
+    local on = t[2] == "1"
+    return {
+        Text = on and "Turn Ethernet off" or "Turn Ethernet on",
+        Subtext = t[1] or "",
+        Icon = on and "󰈂" or "󰈀",
+        Actions = { toggle = ethernet .. " toggle" },
+    }
+end
 
 local function run(args)
     local lines = {}
@@ -52,6 +71,7 @@ function GetEntries()
             Icon = "󰤨",
             Actions = { toggle = helper .. " toggle" },
         })
+        table.insert(entries, ethernet_entry())
         return entries
     end
 
@@ -96,6 +116,7 @@ function GetEntries()
         Icon = "󰤮",
         Actions = { toggle = helper .. " toggle" },
     })
+    table.insert(entries, ethernet_entry())
 
     return entries
 end
