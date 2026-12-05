@@ -4,7 +4,7 @@
 
 -- https://wiki.hypr.land/Configuring/Basics/Autostart/
 hl.on("hyprland.start", function()
-    -- Barra: ironbar (~/.config/ironbar). La config de waybar sigue en ~/.config/waybar.
+    -- Barra: ironbar (~/.config/ironbar).
     hl.exec_cmd("~/.config/ironbar/scripts/launch.sh")
     hl.exec_cmd("~/.config/hypr/scripts/start-graphical-session.sh")
     hl.exec_cmd("awww-daemon")
