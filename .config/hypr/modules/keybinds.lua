@@ -29,6 +29,9 @@ hl.bind(mainMod .. " + SHIFT + ESCAPE", hl.dsp.exec_cmd(programs.powermenu))
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("walker -m menus:wifi"))
 hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("walker -m menus:bluetooth"))
 
+-- Fondos de pantalla (~/.config/elephant/menus/wallpaper.lua)
+hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("walker -m menus:wallpaper -t wallpaper"))
+
 -- Captura de una zona de la pantalla -> Satty (anotar, copiar, guardar)
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/.config/scripts/screenshot-region.sh"))
 

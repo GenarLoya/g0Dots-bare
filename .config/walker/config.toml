@@ -33,6 +33,10 @@ empty = ["desktopapplications"]
   { action = "scan", default = true, bind = "Return", after = "AsyncReload" },
   { action = "toggle", default = true, bind = "Return", after = "AsyncReload" },
 ]
+"menus:wallpaper" = [
+  { action = "set", default = true, bind = "Return", after = "Close" },
+  { action = "random", label = "random", bind = "ctrl r", after = "Close" },
+]
 "menus:bluetooth" = [
   { action = "connect", default = true, bind = "Return", after = "AsyncReload" },
   { action = "disconnect", default = true, bind = "Return", after = "AsyncReload" },

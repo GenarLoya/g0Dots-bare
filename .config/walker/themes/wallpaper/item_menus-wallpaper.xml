@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Entrada del menú de fondos: solo la miniatura (ItemImage como GtkPicture, 320x180). -->
+<interface>
+  <requires lib="gtk" version="4.0"></requires>
+  <object class="GtkBox" id="ItemBox">
+    <style>
+      <class name="item-box"></class>
+    </style>
+    <property name="orientation">horizontal</property>
+    <child>
+      <object class="GtkPicture" id="ItemImage">
+        <style>
+          <class name="item-image"></class>
+        </style>
+        <property name="width-request">320</property>
+        <property name="height-request">180</property>
+        <property name="content-fit">cover</property>
+        <property name="can-shrink">true</property>
+      </object>
+    </child>
+  </object>
+</interface>

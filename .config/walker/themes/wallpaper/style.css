@@ -1,0 +1,46 @@
+/* Tema "wallpaper" de Walker: hereda Aura y deja solo las miniaturas. */
+@import url("../aura/style.css");
+
+/* Buscador invisible (sigue recibiendo el teclado: escribir filtra). */
+.search-container,
+.input {
+  opacity: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 1px;
+}
+
+.box-wrapper { padding: 8px; }
+
+.list { margin-top: 0; }
+
+.item-box {
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.item-image { border-radius: 6px; }
+
+child:selected .item-box,
+row:selected .item-box {
+  background: @accent_bg_color;
+  box-shadow: none;
+}
+
+.preview-clip,
+.preview {
+  opacity: 0;
+  border: none;
+}
+
+/* Fila de teclas (Walker la vuelve visible al seleccionar): invisible y sin alto. */
+.keybinds,
+.keybinds * {
+  opacity: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 1px;
+}
