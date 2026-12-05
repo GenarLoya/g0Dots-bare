@@ -54,6 +54,12 @@
     },
   },
   "agent_servers": {
+    "claude-acp": {
+      "default_config_options": {
+        "mode": "bypassPermissions"
+      },
+      "type": "registry"
+    },
     "pi-acp": {
       "type": "registry"
     },
@@ -144,7 +150,7 @@
   "theme": {
     "mode": "dark",
     "light": "Gruvbox Dark",
-    "dark": "Everforest Dark Soft (blur)",
+    "dark": "Tokyo Night Storm",
   },
   "theme_overrides": {
     "Ayu Mirage": {

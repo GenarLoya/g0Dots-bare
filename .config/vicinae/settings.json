@@ -23,7 +23,7 @@
    },
    "theme": {
       "dark": {
-         "name": "evergarden-winter",
+         "name": "aura",
          "icon_theme": "Banana"
       }
    },
@@ -44,8 +44,15 @@
       },
       "ai": {
          "preferences": {
-            "providers": {},
-            "defaultModel": "none",
+            "providers": {
+               "claude-code": {
+                  "type": "claude-code",
+                  "fields": {
+                     "executable": "~/.local/bin/claude"
+                  }
+               }
+            },
+            "defaultModel": "claude-code:haiku",
             "instructions": "",
             "enableTools": true
          }
