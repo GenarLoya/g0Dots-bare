@@ -43,9 +43,15 @@ window-padding-y = 10
 background-opacity = 0.8
 background-blur = true
 
-# Cursor shader
+# Shaders (se aplican en orden): cursor, glitches y scanlines. bloom desactivado.
 custom-shader = shaders/lantern-cursor-linux.glsl
+# custom-shader = shaders/bloom.glsl
+custom-shader = shaders/glitch.glsl
+custom-shader = shaders/scanlines.glsl
 
 # Colores según el fondo (los genera ~/.config/scripts/theme.py en modo auto;
 # en modo aura el archivo no existe y se usan los colores de arriba)
 config-file = ?colors.ghostty
+
+# Sin barra de progreso arriba (la que muestran programas como Claude Code con OSC 9;4)
+progress-style = false
