@@ -152,8 +152,8 @@ def generate(path):
 
     bg_c = min(base_c, 0.03)
     p = {
-        "bg": oklch(0.18, bg_c, base_h),
-        "surface": oklch(0.215, bg_c, base_h),
+        "bg": oklch(0.18, 0, base_h),  # gris neutro, sin tinte del fondo de pantalla
+        "surface": oklch(0.215, 0, base_h),
         "border": oklch(0.38, min(accent_c, 0.06), ah),
         "fg": oklch(0.94, min(bg_c, 0.012), base_h),
         "muted": oklch(0.55, min(bg_c, 0.02), base_h),
@@ -223,7 +223,7 @@ def palette_for(mode, wall=None):
         if wall and Path(wall).is_file():
             CACHE.mkdir(parents=True, exist_ok=True)
             st = Path(wall).stat()
-            key = CACHE / (Path(wall).name + f".{st.st_size}.{int(st.st_mtime)}.v2.json")
+            key = CACHE / (Path(wall).name + f".{st.st_size}.{int(st.st_mtime)}.v5.json")
             if key.is_file():
                 return json.loads(key.read_text())
             p = generate(wall)
