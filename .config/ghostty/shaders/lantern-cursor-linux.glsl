@@ -57,6 +57,11 @@ const bool SKIP_REDRAW = true;   // no animation into or out of the top-left cor
 
 // ---- Shape ------------------------------------------------------------------
 
+// Pulse instead of blinking (set cursor-style-blink = false in Ghostty): at rest the
+// cursor dims and brightens again, but never disappears. Typing resets it to full.
+const float CURSOR_PULSE_DIM = 0.55;    // how much it dims at its faintest (0: no pulse, 1: gone)
+const float CURSOR_PULSE_PERIOD = 1.6;  // seconds for one full pulse
+const float CURSOR_PULSE_DELAY = 0.5;   // seconds at full opacity after a move before pulsing
 const float CURSOR_ROUNDING = 0.2; // corner radius, in characters (0: square corners)
 
 // ---- Motion -----------------------------------------------------------------
@@ -103,7 +108,7 @@ const float LIGHT_RELEASE = 0.25; // seconds to fade out after the hold
 
 // Glow: the halo breathes on a steady clock of its own, so keystrokes do not
 // restart it.
-const float GLOW_INTENSITY = 0.65;    // at the cursor's edge, at the top of a breath (0..1)
+const float GLOW_INTENSITY = 0.8;     // at the cursor's edge, at the top of a breath (0..1)
 const float GLOW_RADIUS = 0.8;        // how far the halo spreads at its widest, in characters
 const float GLOW_BREATHE_RATE = 1.2;  // breaths per second
 const float GLOW_BREATHE_MIN = 0.15;  // intensity at the dimmest point of a breath (0..1)
@@ -127,6 +132,9 @@ const float LANTERN_CONTRAST = 0.6;  // how much further lit text stands out fro
 const float EMBER_RATE = 14.0;           // embers per second, on average
 const float EMBER_LIFETIME = 0.6;        // seconds each one lives
 const float EMBER_INTENSITY = 0.8;       // at their brightest (0..1)
+const float EMBER_IDLE_CHANCE = 0.05;    // at rest: share of ticks that still release one
+                                         // (0.05 at EMBER_RATE 14: about one every 1.5 s; 0: none)
+const float EMBER_IDLE_INTENSITY = 0.7;  // at rest: how bright those are, relative (0..1)
 const float EMBER_SIZE = 0.15;           // radius, in characters
 const float EMBER_BIG_CHANCE = 0.15;     // share of embers that are bigger (0..1)
 const float EMBER_BIG_SIZE = 1.7;        // how much bigger those are
@@ -476,6 +484,12 @@ bool mayDraw(vec2 p) {
     bool idle = (iTime - iTimeCursorChange >= LONGEST && !focusing) || iFocus == 0;
     if (!idle) return true;
     vec4 cur = cursorRect(iCurrentCursor);
+    if (EMBERS && EMBER_IDLE_CHANCE > 0.0 && iFocus != 0) {
+        vec2 cl = cellSize(cur);
+        vec2 o = p - cursorCenter(cur);
+        if (abs(o.x) <= (1.3 * EMBER_DRIFT + EMBER_REACH + 1.0) * cl.x
+            && abs(o.y) <= (EMBER_RISE + 1.5) * cl.y) return true;
+    }
     return CURSOR_ROUNDING > 0.0 && all(lessThanEqual(abs(p - cursorCenter(cur)), cur.zw * 0.5));
 }
 
@@ -612,6 +626,13 @@ void drawCursor(inout vec3 fragColor, in vec2 fragCoord) {
             float fill = hollow ? outlineCoverage(cursor_dist, ring) : 1.0;
             fragColor = mix(fragColor, copy_color, fill);
         }
+        // Pulse: fade the cursor's own color toward the row's background.
+        if (CURSOR_PULSE_DIM > 0.0) {
+            float pt = max(since_change - CURSOR_PULSE_DELAY, 0.0) / CURSOR_PULSE_PERIOD;
+            float dim = CURSOR_PULSE_DIM * (0.5 - 0.5 * cos(TAU * pt));
+            fragColor = mix(fragColor, rowBackground(head_cell, cell),
+                            cursorColored(fragColor, color) * dim);
+        }
         return;
     }
     if (redrawn) {
@@ -666,7 +687,7 @@ void drawCursor(inout vec3 fragColor, in vec2 fragCoord) {
 
     // Embers. Only pixels in the area they can reach check them: around the
     // path, the skid past the target included, and above it as far as they rise.
-    if (EMBERS && elapsed < EMBERS_END) {
+    if (EMBERS && (elapsed < EMBERS_END || EMBER_IDLE_CHANCE > 0.0)) {
         vec2 skid = abs(head - trail_from) * 0.025 * SLIDE_SKID; // covers easeIce's overshoot
         vec2 reach = vec2((1.3 * EMBER_DRIFT + EMBER_REACH + 0.5) * cell.x, cell.y) + skid;
         vec2 path_min = min(min(from, trail_from), head);
@@ -696,9 +717,12 @@ void drawCursor(inout vec3 fragColor, in vec2 fragCoord) {
             if (age >= 1.0) break;
             float t = tick / EMBER_RATE - glide_start;
             float emit = t >= 0.0 ? lightEnvelope(t) : (early ? 1.0 : 0.0);
-            if (emit <= 0.0) continue;
             uint seed = hash(uint(tick));
-            if (random(seed, 0u) > 0.7) continue; // an uneven flow
+            float roll = random(seed, 0u);
+            if (roll > 0.7) continue; // an uneven flow
+            // At rest a few ticks still release a faint one.
+            if (roll < EMBER_IDLE_CHANCE) emit = max(emit, EMBER_IDLE_INTENSITY);
+            if (emit <= 0.0) continue;
             vec2 at = t < 0.0 ? from : (ember_glide ? mix(from, head, glideAt(t, typing)) : head);
             vec2 pull = t >= 0.0 && ember_jump ? (head - at) * EMBER_INERTIA : vec2(0.0);
             fragColor = drawEmber(fragColor, fragCoord, seed, age, at, pull, emit,

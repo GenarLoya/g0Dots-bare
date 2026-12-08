@@ -23,6 +23,7 @@ palette = 15=#d3c6a6
 # Cursor
 cursor-color = #d3c6a6
 cursor-style = underline
+cursor-style-blink = false
 adjust-cursor-thickness = 200%
 shell-integration-features = no-cursor
 
@@ -43,10 +44,10 @@ window-padding-y = 10
 background-opacity = 0.8
 background-blur = true
 
-# Shaders (se aplican en orden): cursor, glitches y scanlines. bloom desactivado.
+# Shaders (se aplican en orden): cursor y scanlines. bloom y glitch desactivados.
 custom-shader = shaders/lantern-cursor-linux.glsl
 # custom-shader = shaders/bloom.glsl
-custom-shader = shaders/glitch.glsl
+# custom-shader = shaders/glitch.glsl
 custom-shader = shaders/scanlines.glsl
 
 # Colores según el fondo (los genera ~/.config/scripts/theme.py en modo auto;
