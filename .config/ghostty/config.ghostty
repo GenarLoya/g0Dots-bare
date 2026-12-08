@@ -22,6 +22,9 @@ palette = 15=#d3c6a6
 
 # Cursor
 cursor-color = #d3c6a6
+cursor-style = underline
+adjust-cursor-thickness = 200%
+shell-integration-features = no-cursor
 
 # Selection
 selection-background = #2e383c
@@ -39,3 +42,10 @@ window-padding-x = 5
 window-padding-y = 10
 background-opacity = 0.8
 background-blur = true
+
+# Cursor shader
+custom-shader = shaders/lantern-cursor-linux.glsl
+
+# Colores según el fondo (los genera ~/.config/scripts/theme.py en modo auto;
+# en modo aura el archivo no existe y se usan los colores de arriba)
+config-file = ?colors.ghostty

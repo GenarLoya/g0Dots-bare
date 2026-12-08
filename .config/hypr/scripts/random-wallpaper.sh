@@ -14,5 +14,5 @@ fi
 RANDOM_WALL="${WALLPAPERS[$((RANDOM % ${#WALLPAPERS[@]}))]}"
 echo "Setting random wallpaper: $RANDOM_WALL"
 awww img --transition-type random "$RANDOM_WALL"
-# Colores de ironbar/Hyprland/Walker según el fondo (solo si el modo es "auto").
+# Colores de ironbar/Hyprland/Walker/Ghostty según el fondo (solo si el modo es "auto").
 ~/.config/scripts/theme.py apply "$RANDOM_WALL"

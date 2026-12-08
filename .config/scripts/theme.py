@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tema de colores de ironbar, Hyprland y Walker.
+"""Tema de colores de ironbar, Hyprland, Walker y Ghostty.
 
 Dos modos (se guarda en ~/.config/theme/mode):
   aura  -> paleta Aura fija: borra los archivos generados y cada programa usa sus
@@ -19,6 +19,8 @@ Si no existen, cada programa usa Aura:
   ~/.config/ironbar/scripts/colors.sh       colores de las barras ■━ de status.sh
   ~/.config/walker/themes/dynamic/colors.css
   ~/.config/hypr/modules/colors.lua         bordes de ventana
+  ~/.config/ghostty/colors.ghostty          colores de la terminal (si no existe, Ghostty
+                                            usa los de su config.ghostty)
 """
 
 import json
@@ -160,6 +162,7 @@ def generate(path):
         "orange": named(70, 0.86, 0.12),
         "pink": named(330, 0.78, 0.16),
         "blue": named(220, 0.85, 0.12),
+        "cyan": named(195, 0.85, 0.11),
         "red": named(25, 0.70, 0.18),
         "inactive_border": oklch(0.62, min(max(bg_c, 0.03), 0.06), base_h),
     }
@@ -220,7 +223,7 @@ def palette_for(mode, wall=None):
         if wall and Path(wall).is_file():
             CACHE.mkdir(parents=True, exist_ok=True)
             st = Path(wall).stat()
-            key = CACHE / (Path(wall).name + f".{st.st_size}.{int(st.st_mtime)}.v1.json")
+            key = CACHE / (Path(wall).name + f".{st.st_size}.{int(st.st_mtime)}.v2.json")
             if key.is_file():
                 return json.loads(key.read_text())
             p = generate(wall)
@@ -247,6 +250,7 @@ GENERATED = [
     CONFIG / "ironbar" / "scripts" / "colors.sh",
     CONFIG / "walker" / "themes" / "dynamic" / "colors.css",
     CONFIG / "hypr" / "modules" / "colors.lua",
+    CONFIG / "ghostty" / "colors.ghostty",
 ]
 
 
@@ -282,12 +286,24 @@ def render(p, mode):
         f'    inactive_border = "{p["inactive_border"]}",\n'
         f"}}\n"
     )
-    return dict(zip(GENERATED, (ironbar_css, status_sh, walker_css, hypr_lua)))
+    ansi = [p["surface"], p["red"], p["green"], p["orange"], p["blue"], p["pink"], p["cyan"],
+            p["fg"], p["muted"]]
+    ansi += ansi[1:7] + [p["fg"]]  # 9-15: los brillantes, iguales a los normales
+    ghostty = (
+        f"# Generado por ~/.config/scripts/theme.py (modo {mode}). No editar.\n"
+        f"background = {p['bg']}\n"
+        f"foreground = {p['fg']}\n"
+        f"cursor-color = {p['accent']}\n"
+        f"selection-background = {p['border']}\n"
+        f"selection-foreground = {p['fg']}\n"
+        + "".join(f"palette = {i}={c}\n" for i, c in enumerate(ansi))
+    )
+    return dict(zip(GENERATED, (ironbar_css, status_sh, walker_css, hypr_lua, ghostty)))
 
 
 def reload_apps(changed):
     quiet = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    ironbar_css, status_sh, walker_css, hypr_lua = GENERATED
+    ironbar_css, status_sh, walker_css, hypr_lua, ghostty = GENERATED
     if hypr_lua in changed and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         # En vivo, sin recargar toda la config: vuelve a ejecutar theme.lua, que lee
         # colors.lua o, si no existe, usa Aura.
@@ -304,6 +320,9 @@ def reload_apps(changed):
         with open(style, "r+") as f:
             f.write(text)
             f.truncate()
+    if ghostty in changed:
+        # Ghostty recarga su config (y colors.ghostty) en todas sus ventanas con SIGUSR2.
+        subprocess.run(["pkill", "-USR2", "-x", "ghostty"], **quiet)
     # Walker vigila los archivos del tema y recarga solo.
 
 

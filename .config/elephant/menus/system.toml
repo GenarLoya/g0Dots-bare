@@ -12,7 +12,7 @@ value = "~/.config/scripts/restart-ironbar.sh"
 
 [[entries]]
 text = "Theme: from wallpaper"
-subtext = "Colores de ironbar, Hyprland y Walker según el fondo"
+subtext = "Colores de ironbar, Hyprland, Walker y Ghostty según el fondo"
 icon = "󰸌"
 keywords = ["theme", "tema", "colors", "colores", "wallpaper", "auto"]
 value = "~/.config/scripts/theme.py set auto"
