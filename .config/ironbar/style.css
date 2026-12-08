@@ -57,7 +57,7 @@ button {
    Opaco: los grupos tapan la línea bajo la franja (semitransparente se traslucía).
    En cada lista, las primeras capas se dibujan encima. --- */
 @define-color bar_bg     @bg; /* opaco: los grupos tapan la línea de la franja (con alpha se traslucía) */
-@define-color bar_border rgba(255, 255, 255, 0.15); /* borde que sigue todo el contorno */
+@define-color bar_border alpha(@purple, 0.15); /* borde (1px) que sigue todo el contorno: mismo color que el de la ventana activa de Hyprland */
 
 /* Riel: una estela del color de acento (el del borde de la ventana activa de Hyprland)
    que recorre la franja de izquierda a derecha. Tarda el 20% del ciclo en cruzar y

@@ -51,6 +51,9 @@ bar() { # idx color
 cpu() {
   local a b idle1 total1 idle2 total2 pct idx
   read -r _ a < /proc/stat
+  # Marcador inmediato (barra vacía, 0%): la primera medida tarda 2 s y, sin esto, el
+  # módulo aparece tarde y desplaza el resto de la barra.
+  printf "<span color='$ACCENT'>CPU</span> %s %d%%\n" "$(bar 0 "${CPU_COLORS[0]}")" 0
   while sleep 2; do
     read -r _ b < /proc/stat
     read -r -a x <<< "$a"; read -r -a y <<< "$b"
