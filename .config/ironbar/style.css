@@ -1,5 +1,9 @@
 /* Ironbar — réplica del tema waybar "V1.9b" con paleta Aura. */
 
+/* Paleta Aura por defecto. Si existe colors.css (lo genera ~/.config/scripts/theme.py en
+   modo "según el fondo", no versionado) sus valores reemplazan a estos; si no existe, GTK
+   solo avisa en el log y se queda Aura. La ruta es relativa al directorio de trabajo:
+   launch.sh hace cd a ~/.config/ironbar. */
 @define-color black        #15141b;
 @define-color white        #edecee;
 @define-color gray         #6d6d6d;
@@ -9,6 +13,11 @@
 @define-color pink         #f694ff;
 @define-color blue         #82e2ff;
 @define-color red          #ff6767;
+@define-color cal_title    #ffead3;
+@define-color cal_header   #ffcc66;
+@define-color cal_today    #ff6699;
+
+@import url("colors.css");
 
 @define-color bg  @black;
 @define-color fg  @white;
@@ -135,7 +144,7 @@ popover contents {
 
 .popup-clock .calendar-clock {
   font-size: 18px;
-  color: #ffead3;
+  color: @cal_title;
   margin-bottom: 6px;
 }
 
@@ -145,11 +154,11 @@ popover contents {
 
 .popup-clock calendar header,
 .popup-clock calendar .day-name {
-  color: #ffcc66;
+  color: @cal_header;
 }
 
 .popup-clock calendar .today {
-  color: #ff6699;
+  color: @cal_today;
   background-color: transparent;
 }
 

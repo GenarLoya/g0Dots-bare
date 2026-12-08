@@ -101,7 +101,9 @@ fi
 EXCLUDE="$DOTFILES/info/exclude"
 mkdir -p "$(dirname "$EXCLUDE")"
 for f in .config/machine/machine.env .config/ghostty/machine.ghostty \
-         .config/ironbar/locale/en_US.UTF-8 .config/ironbar/locale/en_US.UTF-8@ironbar; do
+         .config/ironbar/locale/en_US.UTF-8 .config/ironbar/locale/en_US.UTF-8@ironbar \
+         .config/theme/mode .config/ironbar/colors.css .config/ironbar/scripts/colors.sh \
+         .config/walker/themes/dynamic/colors.css .config/hypr/modules/colors.lua; do
     grep -qxF "$f" "$EXCLUDE" 2>/dev/null || echo "$f" >> "$EXCLUDE"
 done
 
@@ -152,6 +154,11 @@ if [ -f "$IRONBAR_LOCALE/src/en_US@ironbar" ] && [ ! -d "$IRONBAR_LOCALE/en_US.U
         && localedef -c -i en_US -f UTF-8 "$IRONBAR_LOCALE/en_US.UTF-8") >/dev/null 2>&1 || true
 fi
 
+# Colores de ironbar/Hyprland/Walker (generados, no versionados). Arranca en Aura;
+# "Theme: from wallpaper" en Walker los calcula según el fondo.
+[ -f "$HOME/.config/theme/mode" ] || { mkdir -p "$HOME/.config/theme"; echo aura > "$HOME/.config/theme/mode"; }
+python3 "$HOME/.config/scripts/theme.py" apply >/dev/null 2>&1 || true
+
 # Bluetooth.
 sudo systemctl enable --now bluetooth.service 2>/dev/null || true
 
@@ -197,6 +204,7 @@ echo "  - Reiniciar la barra: ~/.config/ironbar/scripts/launch.sh (no 'ironbar' 
 echo "  - Ajusta ~/.config/machine/machine.env (teclado, fuente) y haz: hyprctl reload"
 echo "  - Atajos: Mod+Space launcher · Mod+V clipboard · Mod+Shift+Esc power"
 echo "            Mod+Shift+N WiFi · Mod+Shift+B Bluetooth · Mod+Shift+S captura"
+echo "  - Tema: en Walker busca 'Theme' (Aura o según el fondo) · ~/.config/scripts/theme.py"
 echo "  - Apps del launcher: blacklist en ~/.config/elephant/desktopapplications.toml"
 echo ""
 echo "Ejecuta para recargar shell:"

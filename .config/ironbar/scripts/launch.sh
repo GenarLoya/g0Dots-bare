@@ -18,4 +18,6 @@ if [[ -d $dir/en_US.UTF-8@ironbar ]]; then
   export LC_TIME="en_US.UTF-8@ironbar"
 fi
 
+# ironbar resuelve el @import de style.css (colors.css) relativo al directorio de trabajo.
+cd "$HOME/.config/ironbar" || exit 1
 exec ironbar "$@"

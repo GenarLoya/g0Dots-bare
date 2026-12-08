@@ -1,10 +1,14 @@
 -- Appearance theme - CachyOS style
 -- Managed by dotfiles
 
--- Border colors (Aura)
--- El borde activo usa el mismo @purple que el workspace activo de la barra (ironbar).
-local active_border = "#a277ff"
-local inactive_border = "#798bb2"
+-- Border colors: modules/colors.lua lo genera ~/.config/scripts/theme.py (Aura o
+-- según el fondo). El borde activo es el mismo acento que el workspace activo de ironbar.
+-- Si aún no existe, Aura.
+-- dofile (no require) para releerlo en cada recarga de la config.
+local ok, colors = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/modules/colors.lua")
+if not ok or type(colors) ~= "table" then colors = {} end
+local active_border = colors.active_border or "#a277ff"
+local inactive_border = colors.inactive_border or "#798bb2"
 
 -- General appearance
 hl.config({

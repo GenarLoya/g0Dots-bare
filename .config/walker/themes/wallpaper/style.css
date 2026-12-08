@@ -1,5 +1,5 @@
-/* Tema "wallpaper" de Walker: hereda Aura y deja solo las miniaturas. */
-@import url("../aura/style.css");
+/* Tema "wallpaper" de Walker: hereda el tema principal (dynamic) y deja solo las miniaturas. */
+@import url("../dynamic/style.css");
 
 /* Buscador invisible (sigue recibiendo el teclado: escribir filtra). */
 .search-container,

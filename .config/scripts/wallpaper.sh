@@ -11,6 +11,7 @@ WALLS_DIR="$HOME/.config/hypr/walls"
 THUMBS_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper-thumbs"
 STATE="${XDG_RUNTIME_DIR:-/tmp}/wallpaper-preview"
 SELF=$(readlink -f "$0")
+THEME="$HOME/.config/scripts/theme.py" # en modo auto recalcula los colores con el fondo nuevo
 
 current() {
   awww query 2>/dev/null | sed -n 's/.*currently displaying: image: //p' | head -1
@@ -56,6 +57,7 @@ set_wall() {
   [[ -f $1 ]] || { notify-send -a Wallpaper -u critical "No existe" "$1"; exit 1; }
   commit
   awww img --transition-type grow --transition-pos 0.5,0.5 --transition-duration 1 "$1"
+  setsid -f "$THEME" apply "$1" </dev/null >/dev/null 2>&1
 }
 
 preview() {
@@ -129,7 +131,9 @@ case "${1:-}" in
     mapfile -t all < <(walls | grep -vxF -- "$cur")
     (( ${#all[@]} )) || mapfile -t all < <(walls)
     (( ${#all[@]} )) || { notify-send -a Wallpaper "No hay fondos en $WALLS_DIR"; exit 1; }
-    awww img --transition-type random "${all[RANDOM % ${#all[@]}]}"
+    wall=${all[RANDOM % ${#all[@]}]}
+    awww img --transition-type random "$wall"
+    setsid -f "$THEME" apply "$wall" </dev/null >/dev/null 2>&1
     ;;
   preview)
     preview "${2:-}"

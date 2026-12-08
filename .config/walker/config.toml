@@ -2,7 +2,7 @@
 # Solo se sobreescriben las claves que cambian respecto al default:
 # https://github.com/abenz1267/walker/blob/master/resources/config.toml
 
-theme = "aura"               # ~/.config/walker/themes/aura/style.css (también existe g0)
+theme = "dynamic"            # ~/.config/walker/themes/dynamic (colores: ~/.config/scripts/theme.py)
 close_when_open = true       # el mismo atajo abre y cierra (como el toggle de Vicinae)
 click_to_close = true
 selection_wrap = true

@@ -9,3 +9,17 @@ text = "Restart Ironbar"
 icon = "󰑐"
 keywords = ["ironbar", "restart", "reiniciar", "bar"]
 value = "~/.config/scripts/restart-ironbar.sh"
+
+[[entries]]
+text = "Theme: from wallpaper"
+subtext = "Colores de ironbar, Hyprland y Walker según el fondo"
+icon = "󰸌"
+keywords = ["theme", "tema", "colors", "colores", "wallpaper", "auto"]
+value = "~/.config/scripts/theme.py set auto"
+
+[[entries]]
+text = "Theme: Aura"
+subtext = "Paleta Aura fija"
+icon = "󰏘"
+keywords = ["theme", "tema", "colors", "colores", "aura"]
+value = "~/.config/scripts/theme.py set aura"
