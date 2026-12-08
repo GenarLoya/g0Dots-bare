@@ -1,4 +1,6 @@
 {
+  "use_system_prompts": false,
+  "use_system_path_prompts": false,
   "language_models": {
     "openai_compatible": {
       "Minimax": {
@@ -32,6 +34,7 @@
     "dock": "left",
   },
   "git_panel": {
+    "tree_view": true,
     "dock": "left",
   },
   "outline_panel": {
@@ -77,7 +80,9 @@
     },
   },
   "agent": {
-    "sidebar_side": "right",
+    "threads_sidebar": {
+      "position": "right"
+    },
     "dock": "right",
     "default_profile": "write",
     "terminal_init_command": "pi",
