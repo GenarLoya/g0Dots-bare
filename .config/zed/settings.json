@@ -155,7 +155,7 @@
   "theme": {
     "mode": "dark",
     "light": "Gruvbox Dark",
-    "dark": "Tokyo Night Storm",
+    "dark": "Dynamic", // ~/.config/zed/themes/dynamic.json, lo genera ~/.config/scripts/theme.py
   },
   "theme_overrides": {
     "Ayu Mirage": {

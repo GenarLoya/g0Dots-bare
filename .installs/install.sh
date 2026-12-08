@@ -104,7 +104,7 @@ for f in .config/machine/machine.env .config/ghostty/machine.ghostty \
          .config/ironbar/locale/en_US.UTF-8 .config/ironbar/locale/en_US.UTF-8@ironbar \
          .config/theme/mode .config/ironbar/colors.css .config/ironbar/scripts/colors.sh \
          .config/walker/themes/dynamic/colors.css .config/hypr/modules/colors.lua \
-         .config/ghostty/colors.ghostty; do
+         .config/ghostty/colors.ghostty .config/zed/themes/dynamic.json; do
     grep -qxF "$f" "$EXCLUDE" 2>/dev/null || echo "$f" >> "$EXCLUDE"
 done
 
@@ -155,7 +155,7 @@ if [ -f "$IRONBAR_LOCALE/src/en_US@ironbar" ] && [ ! -d "$IRONBAR_LOCALE/en_US.U
         && localedef -c -i en_US -f UTF-8 "$IRONBAR_LOCALE/en_US.UTF-8") >/dev/null 2>&1 || true
 fi
 
-# Colores de ironbar/Hyprland/Walker/Ghostty (generados, no versionados). Arranca en Aura;
+# Colores de ironbar/Hyprland/Walker/Ghostty/Zed (generados, no versionados). Arranca en Aura;
 # "Theme: from wallpaper" en Walker los calcula según el fondo.
 [ -f "$HOME/.config/theme/mode" ] || { mkdir -p "$HOME/.config/theme"; echo aura > "$HOME/.config/theme/mode"; }
 python3 "$HOME/.config/scripts/theme.py" apply >/dev/null 2>&1 || true

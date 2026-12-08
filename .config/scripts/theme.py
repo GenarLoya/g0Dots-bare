@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tema de colores de ironbar, Hyprland, Walker y Ghostty.
+"""Tema de colores de ironbar, Hyprland, Walker, Ghostty y Zed.
 
 Dos modos (se guarda en ~/.config/theme/mode):
   aura  -> paleta Aura fija: borra los archivos generados y cada programa usa sus
@@ -21,6 +21,10 @@ Si no existen, cada programa usa Aura:
   ~/.config/hypr/modules/colors.lua         bordes de ventana
   ~/.config/ghostty/colors.ghostty          colores de la terminal (si no existe, Ghostty
                                             usa los de su config.ghostty)
+
+Zed es la excepción: su settings.json usa siempre el tema "Dynamic", así que
+~/.config/zed/themes/dynamic.json se escribe en los dos modos (en aura, copia de
+themes/aura-blur.json con ese nombre). Zed recarga los temas al cambiar el archivo.
 """
 
 import json
@@ -326,6 +330,128 @@ def reload_apps(changed):
     # Walker vigila los archivos del tema y recarga solo.
 
 
+# ----------------------------------------------------------------------------
+# Zed
+# ----------------------------------------------------------------------------
+ZED_THEMES = CONFIG / "zed" / "themes"
+ZED_DYNAMIC = ZED_THEMES / "dynamic.json"
+ZED_AURA = ZED_THEMES / "aura-blur.json"
+ZED_NAME = "Dynamic"
+
+
+def shade(hx, dl, cmul=1.0):
+    """Mismo tono, luminosidad +dl (OKLCH) y croma multiplicado por cmul."""
+    L, C, H = rgb_to_oklch(hex_to_rgb(hx))
+    return oklch(L + dl, C * cmul, H)
+
+
+def render_zed(p):
+    bg, surface, fg, muted, acc = p["bg"], p["surface"], p["fg"], p["muted"], p["accent"]
+    elevated = shade(surface, 0.03)
+    hover, selected = shade(surface, 0.04), shade(surface, 0.08)
+    faint = shade(muted, -0.1)
+    red, green, orange, blue, pink, cyan = (p[k] for k in ("red", "green", "orange", "blue", "pink", "cyan"))
+
+    def status(color):
+        return {"": color, ".background": color + "1a", ".border": color + "4d"}
+
+    st = {
+        "background": surface, "background.appearance": "opaque",
+        "border": shade(bg, 0.07), "border.variant": shade(bg, 0.05),
+        "border.focused": acc, "border.selected": acc, "border.transparent": "#00000000",
+        "border.disabled": shade(bg, 0.05),
+        "elevated_surface.background": elevated, "surface.background": surface,
+        "element.background": surface, "element.hover": hover, "element.active": selected,
+        "element.selected": selected, "element.disabled": surface,
+        "ghost_element.background": "#00000000", "ghost_element.hover": hover,
+        "ghost_element.active": selected, "ghost_element.selected": selected,
+        "ghost_element.disabled": "#00000000",
+        "drop_target.background": acc + "33",
+        "text": fg, "text.muted": muted, "text.placeholder": faint, "text.disabled": faint,
+        "text.accent": acc,
+        "icon": fg, "icon.muted": muted, "icon.placeholder": faint, "icon.disabled": faint,
+        "icon.accent": acc,
+        "status_bar.background": surface, "title_bar.background": surface,
+        "title_bar.inactive_background": surface, "toolbar.background": bg,
+        "tab_bar.background": surface, "tab.inactive_background": surface,
+        "tab.active_background": bg,
+        "panel.background": surface, "panel.focused_border": acc, "pane.focused_border": acc,
+        "pane_group.border": shade(bg, 0.07),
+        "scrollbar.thumb.background": fg + "1a", "scrollbar.thumb.hover_background": fg + "33",
+        "scrollbar.thumb.border": "#00000000", "scrollbar.track.background": "#00000000",
+        "scrollbar.track.border": "#00000000",
+        "search.match_background": acc + "40",
+        "editor.background": bg, "editor.foreground": fg, "editor.gutter.background": bg,
+        "editor.subheader.background": surface,
+        "editor.active_line.background": fg + "0d", "editor.highlighted_line.background": acc + "1a",
+        "editor.line_number": faint, "editor.active_line_number": fg,
+        "editor.invisible": muted + "66", "editor.wrap_guide": fg + "0d",
+        "editor.active_wrap_guide": fg + "1a",
+        "editor.document_highlight.read_background": acc + "1a",
+        "editor.document_highlight.write_background": acc + "26",
+        "link_text.hover": acc,
+        "terminal.background": bg, "terminal.foreground": fg,
+        "terminal.ansi.black": surface, "terminal.ansi.bright_black": muted,
+        "terminal.ansi.white": fg, "terminal.ansi.bright_white": fg,
+    }
+    for name, c in (("red", red), ("green", green), ("yellow", orange), ("blue", blue),
+                    ("magenta", pink), ("cyan", cyan)):
+        st[f"terminal.ansi.{name}"] = c
+        st[f"terminal.ansi.bright_{name}"] = c
+    for name, c in (("error", red), ("warning", orange), ("success", green), ("info", blue),
+                    ("hint", muted), ("modified", orange), ("created", green), ("deleted", red),
+                    ("conflict", orange), ("renamed", blue), ("hidden", muted),
+                    ("ignored", muted), ("unreachable", muted), ("predictive", muted)):
+        for suffix, v in status(c).items():
+            st[name + suffix] = v
+    st["players"] = [{"cursor": c, "background": c, "selection": c + "3d"}
+                     for c in (acc, blue, green, orange, pink, cyan, red)]
+
+    def tok(color, style=None, weight=None):
+        return {"color": color, "font_style": style, "font_weight": weight}
+
+    punct = shade(fg, -0.25, 0.5)
+    st["syntax"] = {
+        "comment": tok(muted, "italic"), "comment.doc": tok(muted, "italic"),
+        "keyword": tok(acc), "preproc": tok(pink), "label": tok(acc),
+        "string": tok(green), "string.escape": tok(cyan), "string.regex": tok(cyan),
+        "string.special": tok(cyan), "string.special.symbol": tok(orange),
+        "text.literal": tok(green),
+        "number": tok(orange), "boolean": tok(orange), "constant": tok(orange),
+        "variant": tok(orange), "attribute": tok(orange),
+        "function": tok(blue), "constructor": tok(cyan), "type": tok(cyan), "enum": tok(cyan),
+        "property": tok(red), "tag": tok(pink),
+        "variable": tok(fg), "variable.special": tok(pink), "primary": tok(fg),
+        "embedded": tok(fg),
+        "operator": tok(cyan), "punctuation": tok(punct), "punctuation.bracket": tok(punct),
+        "punctuation.delimiter": tok(punct), "punctuation.list_marker": tok(acc),
+        "punctuation.special": tok(pink),
+        "title": tok(acc, None, 700), "emphasis": tok(acc, "italic"),
+        "emphasis.strong": tok(orange, None, 700),
+        "link_text": tok(blue), "link_uri": tok(cyan, "italic"),
+        "hint": tok(muted, "italic"), "predictive": tok(faint, "italic"),
+    }
+    theme = {
+        "$schema": "https://zed.dev/schema/themes/v0.2.0.json",
+        "name": ZED_NAME,
+        "author": "~/.config/scripts/theme.py (generado, no editar)",
+        "themes": [{"name": ZED_NAME, "appearance": "dark", "style": st}],
+    }
+    return json.dumps(theme, indent=2) + "\n"
+
+
+def zed_aura():
+    """El tema Aura propio (aura-blur.json) con el nombre "Dynamic"."""
+    try:
+        theme = json.loads(ZED_AURA.read_text())
+    except (OSError, ValueError):
+        return None
+    theme["name"] = ZED_NAME
+    theme["themes"] = theme["themes"][:1]
+    theme["themes"][0]["name"] = ZED_NAME
+    return json.dumps(theme, indent=2) + "\n"
+
+
 def apply(wall=None, mode=None, notify=False):
     mode = mode or get_mode()
     p = palette_for(mode, wall)
@@ -337,6 +463,9 @@ def apply(wall=None, mode=None, notify=False):
         changed = [path for path, text in render(p, mode).items() if write_if_changed(path, text)]
     if changed:
         reload_apps(changed)
+    zed = render_zed(p) if p is not None else zed_aura()
+    if zed is not None:
+        write_if_changed(ZED_DYNAMIC, zed)  # Zed vigila sus temas y recarga solo
     if notify:
         subprocess.run(["notify-send", "-a", "Theme", "-i", "preferences-desktop-theme",
                         "Tema: " + ("Aura" if p is None else "según el fondo"),
