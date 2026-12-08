@@ -15,7 +15,7 @@ hl.config({
     general = {
         gaps_in  = 2,
         gaps_out = 7,
-        border_size = 2,
+        border_size = 1,
         col = {
             active_border   = active_border,
             inactive_border = inactive_border,
@@ -39,6 +39,16 @@ hl.config({
             range        = 4,
             render_power = 3,
             color        = 0xee1a1a1a,
+        },
+
+        -- Borde interior: el "inner glow" nativo, corto y con caída rápida para que
+        -- parezca una línea. Mismos colores que el borde (acento / inactivo), translúcidos.
+        glow = {
+            enabled        = true,
+            range          = 4,
+            render_power   = 4,
+            color          = "rgba(" .. active_border:sub(2) .. "99)",
+            color_inactive = "rgba(" .. inactive_border:sub(2) .. "44)",
         },
 
         blur = {
