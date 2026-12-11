@@ -27,13 +27,13 @@ case "${1:-}" in
     up=$(networkctl list --no-legend --no-pager 2>/dev/null |
       awk '$3 == "ether" && $4 == "routable" && $2 !~ /^veth/ { printf "%s%s", sep, $2; sep = ", " }')
     if is_on; then
-      printf '%s\t1\n' "${up:-Sin cable}"
+      printf '%s\t1\n' "${up:-No cable}"
     else
-      printf 'Apagado\t0\n'
+      printf 'Off\t0\n'
     fi
     ;;
   toggle)
-    if is_on; then action=down; msg="Ethernet apagado"; else action=up; msg="Ethernet encendido"; fi
+    if is_on; then action=down; msg="Ethernet off"; else action=up; msg="Ethernet on"; fi
     if err=$(networkctl "$action" $(links) 2>&1); then
       notify-send -a Ethernet "$msg" 2>/dev/null
     else
@@ -42,7 +42,7 @@ case "${1:-}" in
     fi
     ;;
   *)
-    echo "uso: $0 <status|toggle>" >&2
+    echo "usage: $0 <status|toggle>" >&2
     exit 1
     ;;
 esac

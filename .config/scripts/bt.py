@@ -68,7 +68,7 @@ def adapter(objs):
     for path, ifaces in objs.items():
         if "org.bluez.Adapter1" in ifaces:
             return path, ifaces["org.bluez.Adapter1"]
-    sys.exit("bluez: no hay adaptador Bluetooth")
+    sys.exit("bluez: no Bluetooth adapter found")
 
 
 def devices(objs):

@@ -54,7 +54,7 @@ commit() { # deja fijo lo elegido: el vigilante ya no restaura
 }
 
 set_wall() {
-  [[ -f $1 ]] || { notify-send -a Wallpaper -u critical "No existe" "$1"; exit 1; }
+  [[ -f $1 ]] || { notify-send -a Wallpaper -u critical "Not found" "$1"; exit 1; }
   commit
   awww img --transition-type grow --transition-pos 0.5,0.5 --transition-duration 1 "$1"
   setsid -f "$THEME" apply "$1" </dev/null >/dev/null 2>&1
@@ -88,12 +88,12 @@ preview() {
   name=$(basename "$wall")
   res=$(grep -oE '[0-9]{3,5}x[0-9]{3,5}' <<<"$name" | head -1)
   printf '%s\n\n' "${name%.*}"
-  [[ -n $res ]] && printf 'Resolución: %s\n' "$res"
-  printf 'Tamaño:     %s\n\n' "$(du -h "$wall" | cut -f1)"
-  printf 'Vista previa en vivo en el escritorio.\n\n'
-  printf 'Enter   poner este fondo\n'
-  printf 'Ctrl+R  uno al azar\n'
-  printf 'Esc     cerrar y volver al anterior\n'
+  [[ -n $res ]] && printf 'Resolution: %s\n' "$res"
+  printf 'Size:       %s\n\n' "$(du -h "$wall" | cut -f1)"
+  printf 'Live preview on the desktop.\n\n'
+  printf 'Enter   set this wallpaper\n'
+  printf 'Ctrl+R  random one\n'
+  printf 'Esc     close and restore the previous one\n'
 }
 
 watch() {
@@ -130,7 +130,7 @@ case "${1:-}" in
     commit
     mapfile -t all < <(walls | grep -vxF -- "$cur")
     (( ${#all[@]} )) || mapfile -t all < <(walls)
-    (( ${#all[@]} )) || { notify-send -a Wallpaper "No hay fondos en $WALLS_DIR"; exit 1; }
+    (( ${#all[@]} )) || { notify-send -a Wallpaper "No wallpapers in $WALLS_DIR"; exit 1; }
     wall=${all[RANDOM % ${#all[@]}]}
     awww img --transition-type random "$wall"
     setsid -f "$THEME" apply "$wall" </dev/null >/dev/null 2>&1
@@ -145,7 +145,7 @@ case "${1:-}" in
     thumb "${2:-}" "${3:-icon}"
     ;;
   *)
-    echo "uso: $0 <list|set <ruta>|random|preview <ruta>>" >&2
+    echo "usage: $0 <list|set <path>|random|preview <path>>" >&2
     exit 1
     ;;
 esac

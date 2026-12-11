@@ -177,5 +177,5 @@ bat() {
 
 case "${1:-}" in
   cpu|mem|net|bt|vol|bat) "$1" ;;
-  *) echo "uso: $0 <cpu|mem|net|bt|vol|bat>" >&2; exit 1 ;;
+  *) echo "usage: $0 <cpu|mem|net|bt|vol|bat>" >&2; exit 1 ;;
 esac

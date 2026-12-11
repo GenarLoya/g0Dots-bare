@@ -468,8 +468,8 @@ def apply(wall=None, mode=None, notify=False):
         write_if_changed(ZED_DYNAMIC, zed)  # Zed vigila sus temas y recarga solo
     if notify:
         subprocess.run(["notify-send", "-a", "Theme", "-i", "preferences-desktop-theme",
-                        "Tema: " + ("Aura" if p is None else "según el fondo"),
-                        "" if p is None else f"Acento {p['accent']}"], stderr=subprocess.DEVNULL)
+                        "Theme: " + ("Aura" if p is None else "from wallpaper"),
+                        "" if p is None else f"Accent {p['accent']}"], stderr=subprocess.DEVNULL)
 
 
 def set_mode(mode):
@@ -492,7 +492,7 @@ def main(argv):
     elif cmd == "show":
         p = palette_for("auto", arg)
         if p is None:
-            print("No hay fondo", file=sys.stderr)
+            print("No wallpaper", file=sys.stderr)
             return 1
         for k, v in p.items():
             if isinstance(v, str):

@@ -45,7 +45,7 @@ type = "script"
 name = "bluetooth"
 cmd = "~/.config/ironbar/scripts/status.sh bt"
 mode = "watch"
-tooltip = "Clic: dispositivos · Clic derecho: encender/apagar"
+tooltip = "Click: devices · Right click: on/off"
 on_click_left = "walker -m menus:bluetooth"
 on_click_right = "bluetoothctl power toggle"
 
