@@ -55,6 +55,15 @@ const CLOSE_MS: f32 = 240.;
 const PAD: f32 = 14.;
 /// Paso de los deslizadores con el teclado.
 const STEP: u32 = 5;
+/// Cambio de vista: salida del contenido viejo y entrada del nuevo.
+const OUT_MS: f32 = 110.;
+const IN_MS: f32 = 260.;
+/// Desplazamiento lateral del contenido al cambiar de vista.
+const SLIDE: f32 = 18.;
+/// Muelle de la altura: rigidez y amortiguación (algo por debajo de la crítica, para
+/// un pequeño rebote "líquido").
+const SPRING_K: f32 = 320.;
+const SPRING_DAMP: f32 = 0.78;
 
 // ---------------------------------------------------------------- Datos
 
@@ -240,12 +249,23 @@ pub struct Panel {
     place: Placement,
     data: Data,
     view: View,
+    /// Vista con la que se abrió (atajo Super+Shift+N/B: Wi-Fi/Bluetooth). Esc vuelve a
+    /// ella y, estando en ella, cierra el panel.
+    root: View,
     opened: Instant,
     closing: Option<Instant>,
     /// Altura natural del contenido (medida tras el layout) y la que se dibuja, que la
-    /// persigue con suavidad.
+    /// persigue con un muelle (velocidad y último fotograma).
     content_h: Option<f32>,
     shown_h: f32,
+    velocity: f32,
+    last_frame: Option<Instant>,
+    /// Cambio de vista en curso: (destino, inicio, hacia una sub-vista).
+    leaving: Option<(View, Instant, bool)>,
+    /// Entrada de la vista nueva: (inicio, hacia una sub-vista).
+    entering: Option<(Instant, bool)>,
+    /// Opacidad y desplazamiento del contenido en este fotograma.
+    content_fx: (f32, f32),
     /// Deslizador que se está arrastrando, su valor local y el último enviado.
     drag: Option<(Slider, u32)>,
     sent: Option<u32>,
@@ -269,10 +289,16 @@ impl Panel {
             place,
             data: Data::default(),
             view,
+            root: view,
             opened: Instant::now(),
             closing: None,
             content_h: None,
             shown_h: 0.,
+            velocity: 0.,
+            last_frame: None,
+            leaving: None,
+            entering: None,
+            content_fx: (1., 0.),
             drag: None,
             sent: None,
             tracks,
@@ -318,7 +344,8 @@ impl Panel {
             cx.spawn(async move |this, cx| {
                 for k in keys {
                     cx.background_executor().timer(Duration::from_millis(400)).await;
-                    let Ok(keystroke) = gpui::Keystroke::parse(k) else { continue };
+                    // "wait": solo una pausa más.
+                    let Ok(keystroke) = gpui::Keystroke::parse(k).map_err(|_| ()).and_then(|ks| if k == "wait" { Err(()) } else { Ok(ks) }) else { continue };
                     let ev = KeyDownEvent { keystroke, is_held: false, prefer_character_input: false };
                     if this.update(cx, |p, cx| p.on_key(&ev, cx)).is_err() {
                         return;
@@ -344,11 +371,38 @@ impl Panel {
         self.view
     }
 
+    /// Cambio de vista por atajo: pasa a ser la vista de entrada.
+    pub fn open_view(&mut self, view: View, cx: &mut Context<Self>) {
+        self.root = view;
+        self.set_view(view, cx);
+    }
+
+    /// Cambia de vista con transición: el contenido actual sale y entra el nuevo (ver
+    /// `progress`). Antes de terminar de abrirse, al instante.
     pub fn set_view(&mut self, view: View, cx: &mut Context<Self>) {
+        let target = self.leaving.map(|(v, _, _)| v).unwrap_or(self.view);
+        if view == target {
+            return;
+        }
+        let opening = self.opened.elapsed().as_secs_f32() * 1000. < OPEN_MS * slow();
+        if opening || self.closing.is_some() {
+            self.swap_view(view, false);
+            self.entering = None;
+        } else {
+            // Hacia una sub-vista el contenido sale por la izquierda; al volver, por la
+            // derecha.
+            let forward = view != View::Main;
+            self.leaving = Some((view, Instant::now(), forward));
+        }
+        cx.notify();
+    }
+
+    fn swap_view(&mut self, view: View, forward: bool) {
         self.view = view;
         self.password = None;
         self.sel = None;
-        cx.notify();
+        self.leaving = None;
+        self.entering = Some((Instant::now(), forward));
     }
 
     // ------------------------------------------------------------ Capa de teclado
@@ -546,7 +600,10 @@ impl Panel {
         let selected = self.sel.filter(|&i| i < self.nav.borrow().len());
         let slider = selected.and_then(|i| self.nav.borrow()[i].slider);
         match key {
-            "escape" if self.view != View::Main => self.set_view(View::Main, cx),
+            "escape" if self.view != self.root => {
+                let root = self.root;
+                self.set_view(root, cx);
+            }
             "escape" => self.close(cx),
             // La primera tecla solo muestra dónde está la selección.
             _ if !was_keyboard || selected.is_none() => {
@@ -665,14 +722,55 @@ impl Panel {
             o = o.min(((1. - k) * 2. - 1.).clamp(0., 1.));
             animating = true;
         }
-        // La altura dibujada persigue a la del contenido (cambio de vista suave).
-        if let Some(target) = self.content_h.map(|h| h.min(MAX_H)) {
-            if (self.shown_h - target).abs() > 0.5 {
-                self.shown_h += (target - self.shown_h) * 0.25;
-                animating = true;
-            } else {
-                self.shown_h = target;
+        // Cambio de vista por fases: sale el contenido viejo, se cambia, entra el nuevo.
+        let now = Instant::now();
+        let mut fx = (1., 0.);
+        if let Some((to, start, forward)) = self.leaving {
+            let k = (start.elapsed().as_secs_f32() * 1000. / (OUT_MS * slow())).min(1.);
+            let dir = if forward { -1. } else { 1. };
+            fx = (1. - ease_out_cubic(k), dir * SLIDE * 0.6 * ease_out_cubic(k));
+            if k >= 1. {
+                self.swap_view(to, forward);
+                fx = (0., -dir * SLIDE);
             }
+            animating = true;
+        } else if let Some((start, forward)) = self.entering {
+            let k = (start.elapsed().as_secs_f32() * 1000. / (IN_MS * slow())).min(1.);
+            let e = ease_out_cubic(k);
+            let dir = if forward { 1. } else { -1. };
+            fx = (e, dir * SLIDE * (1. - e));
+            if k >= 1. {
+                self.entering = None;
+            }
+            animating = true;
+        }
+        self.content_fx = fx;
+
+        // La altura dibujada sigue a la del contenido con un muelle (por tiempo, no por
+        // fotograma: igual de fluido a cualquier tasa de refresco).
+        let dt = self
+            .last_frame
+            .map(|t| (now - t).as_secs_f32() / slow())
+            .unwrap_or(0.)
+            .min(1. / 30.);
+        self.last_frame = Some(now);
+        if let Some(target) = self.content_h.map(|h| h.min(MAX_H)) {
+            let damping = 2. * SPRING_K.sqrt() * SPRING_DAMP;
+            // Pasos pequeños para que el muelle sea estable.
+            let steps = (dt / 0.004).ceil().max(1.) as u32;
+            let h = dt / steps as f32;
+            for _ in 0..steps {
+                let accel = SPRING_K * (target - self.shown_h) - damping * self.velocity;
+                self.velocity += accel * h;
+                self.shown_h += self.velocity * h;
+            }
+            if (self.shown_h - target).abs() < 0.3 && self.velocity.abs() < 4. {
+                self.shown_h = target;
+                self.velocity = 0.;
+            } else {
+                animating = true;
+            }
+            self.shown_h = self.shown_h.clamp(0., MAX_H + 12.);
         }
         if animating {
             window.request_animation_frame();
@@ -773,7 +871,7 @@ impl Render for Panel {
                     .w(px(W))
                     .h(px(h))
                     .overflow_hidden()
-                    .opacity(opacity)
+                    .opacity(opacity * self.content_fx.0)
                     // Los clics dentro del cuerpo no cierran el panel; con el ratón se
                     // deja de ver el anillo del teclado.
                     .on_mouse_down(
@@ -787,7 +885,7 @@ impl Render for Panel {
                         }),
                     )
                     .child(
-                        div().relative().child(content).child(
+                        div().relative().left(px(self.content_fx.1)).child(content).child(
                             canvas(
                                 move |b, _, cx| {
                                     let ch = f32::from(b.size.height);

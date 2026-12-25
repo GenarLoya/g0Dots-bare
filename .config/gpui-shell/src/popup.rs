@@ -274,7 +274,7 @@ pub fn command_panel(view: View, cx: &mut App) {
         if current == Some(view) {
             close_all(cx);
         } else {
-            let _ = handle.update(cx, |p, _, cx| p.set_view(view, cx));
+            let _ = handle.update(cx, |p, _, cx| p.open_view(view, cx));
         }
         return;
     }
