@@ -2,9 +2,10 @@
 //! Mismos cálculos, intervalos y formato que ~/.config/ironbar/scripts/status.sh.
 
 use crate::{
-    source::{level, poll},
+    popup::{self, Content, Rect},
+    source::{level, output, poll},
     theme::Theme,
-    widgets::{run, segments, status},
+    widgets::{ring, run, status},
 };
 use gpui::{Context, IntoElement, Render, Window, div, prelude::*, px};
 use std::{fs, time::Duration};
@@ -67,7 +68,7 @@ impl Render for Cpu {
         status(
             "CPU",
             row([
-                segments(l, t.ramp_color(&t.cpu, l)).into_any_element(),
+                ring(self.pct, t.ramp_color(&t.cpu, l)).into_any_element(),
                 format!("{}%", self.pct).into_any_element(),
             ]),
             cx,
@@ -126,7 +127,7 @@ impl Render for Memory {
         status(
             "MEM",
             row([
-                segments(l, t.ramp_color(&t.mem, l)).into_any_element(),
+                ring(self.used.0, t.ramp_color(&t.mem, l)).into_any_element(),
                 format!("{:.1}G", self.used.1).into_any_element(),
             ]),
             cx,
@@ -199,7 +200,7 @@ impl Render for Battery {
         status(
             name,
             row([
-                segments(l, t.ramp_color(&t.bat, l)).into_any_element(),
+                ring(s.capacity, t.ramp_color(&t.bat, l)).into_any_element(),
                 format!("{}%", s.capacity).into_any_element(),
             ]),
             cx,
@@ -212,6 +213,21 @@ impl Render for Battery {
 
 pub struct Network {
     text: String,
+    rect: Rect,
+    tooltip: Content,
+}
+
+/// Tooltip: "interfaz ip/máscara" de la ruta por defecto (como `ip -br addr`).
+fn ip_text() -> String {
+    let Some(iface) = default_iface() else {
+        return "No connection".into();
+    };
+    output("ip", &["-br", "addr", "show", "dev", &iface])
+        .and_then(|s| {
+            let f: Vec<&str> = s.split_whitespace().collect();
+            Some(format!("{} {}", f.first()?, f.get(2).unwrap_or(&"")))
+        })
+        .unwrap_or(iface)
 }
 
 /// Interfaz de la ruta por defecto (primera línea de /proc/net/route con destino 0).
@@ -278,16 +294,25 @@ impl Network {
                 cx.notify();
             },
         );
-        Network { text: "—".into() }
+        Network {
+            text: "—".into(),
+            rect: popup::rect(),
+            tooltip: popup::text(ip_text),
+        }
     }
 }
 
 impl Render for Network {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .id("network")
-            .cursor_pointer()
-            .on_click(|_, _, _| run("walker -m menus:wifi"))
-            .child(status("NET", div().child(self.text.clone()), cx))
+        let (rect, tooltip) = (self.rect.clone(), self.tooltip.clone());
+        popup::tracked(
+            div()
+                .id("network")
+                .cursor_pointer()
+                .on_hover(move |h, window, cx| popup::hover(*h, &rect, &tooltip, window, cx))
+                .on_click(|_, _, _| run("walker -m menus:wifi"))
+                .child(status("NET", div().child(self.text.clone()), cx)),
+            self.rect.clone(),
+        )
     }
 }

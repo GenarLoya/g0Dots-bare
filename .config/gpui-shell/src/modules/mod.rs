@@ -3,6 +3,7 @@
 
 pub mod audio;
 pub mod bluetooth;
+pub mod calendar;
 pub mod clock;
 pub mod launcher;
 pub mod system;

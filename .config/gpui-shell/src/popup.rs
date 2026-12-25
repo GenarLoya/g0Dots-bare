@@ -1,0 +1,238 @@
+//! Popups nativos (xdg_popup sobre la superficie layer-shell de la barra).
+//!
+//! - Tooltips: se abren al pasar el ratón (tras un retardo) y se cierran al salir.
+//! - Menús: se abren con clic (con "grab": el compositor los cierra al hacer clic fuera
+//!   de la barra) y se cierran con otro clic en el mismo módulo o en otro de la barra.
+//!
+//! Cada popup se abre con un tamaño aproximado y, tras el primer layout, se ajusta al
+//! tamaño natural de su contenido (Window::resize -> xdg_popup.reposition).
+
+use crate::theme::Theme;
+use gpui::{
+    AnyView, AnyWindowHandle, App, Bounds, Context, FontWeight, Global, IntoElement, Pixels,
+    Render, SharedString, Size, Window, WindowBackgroundAppearance, WindowBounds, WindowKind,
+    WindowOptions, canvas, div, point, popup::*, prelude::*, px, size,
+};
+use std::{cell::Cell, rc::Rc, time::Duration};
+
+/// Rectángulo (coordenadas de la ventana de la barra) de un módulo, medido en cada frame.
+pub type Rect = Rc<Cell<Bounds<Pixels>>>;
+
+pub fn rect() -> Rect {
+    Rc::new(Cell::new(Bounds::default()))
+}
+
+/// Envuelve `el` para ir guardando su rectángulo en `rect`.
+pub fn tracked(el: impl IntoElement, rect: Rect) -> gpui::Div {
+    div().relative().child(el).child(
+        canvas(move |b, _, _| rect.set(b), |_, _, _, _| {})
+            .absolute()
+            .size_full(),
+    )
+}
+
+/// Constructor del contenido de un popup (se llama al abrirlo).
+pub type Content = Rc<dyn Fn(&mut App) -> AnyView>;
+
+/// Contenido de texto simple (varias líneas).
+pub fn text(f: impl Fn() -> String + 'static) -> Content {
+    Rc::new(move |cx| cx.new(|_| Text(f().into())).into())
+}
+
+struct Text(SharedString);
+
+impl Render for Text {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .children(self.0.lines().map(|l| div().child(SharedString::from(l.to_string()))))
+    }
+}
+
+#[derive(Default)]
+struct Popups {
+    tooltip: Option<AnyWindowHandle>,
+    /// Se incrementa en cada cambio de hover: descarta tooltips que llegan tarde.
+    generation: u64,
+    /// Módulo (dirección de su Rect) dueño del tooltip actual o pendiente.
+    owner: usize,
+    menu: Option<(&'static str, AnyWindowHandle)>,
+}
+
+impl Global for Popups {}
+
+fn state(cx: &mut App) -> &mut Popups {
+    if !cx.has_global::<Popups>() {
+        cx.set_global(Popups::default());
+    }
+    cx.global_mut::<Popups>()
+}
+
+fn close(handle: AnyWindowHandle, cx: &mut App) {
+    let _ = handle.update(cx, |_, window, _| window.remove_window());
+}
+
+/// Marco común: fondo, borde y fuente del tema; ajusta la ventana a su contenido.
+struct Frame {
+    content: AnyView,
+}
+
+impl Render for Frame {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let t = cx.global::<Theme>();
+        div().size_full().child(
+            div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .p(px(8.))
+                .bg(t.bg)
+                .border_1()
+                .border_color(t.border())
+                .rounded(px(6.))
+                .font_family(crate::bar::FONT)
+                .text_size(px(12.))
+                .font_weight(FontWeight::BOLD)
+                .text_color(t.fg)
+                .whitespace_nowrap()
+                .child(self.content.clone())
+                .child(
+                    canvas(
+                        |b, window, _| {
+                            let want = size(b.size.width.ceil(), b.size.height.ceil());
+                            let have = window.viewport_size();
+                            if (want.width - have.width).abs() > px(0.5)
+                                || (want.height - have.height).abs() > px(0.5)
+                            {
+                                window.resize(want);
+                            }
+                        },
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .size_full(),
+                ),
+        )
+    }
+}
+
+/// Abre un popup bajo `anchor` (rectángulo en la ventana `parent`).
+fn open(
+    parent: AnyWindowHandle,
+    anchor: Bounds<Pixels>,
+    guess: Size<Pixels>,
+    grab: bool,
+    content: Content,
+    cx: &mut App,
+) -> gpui::Task<anyhow::Result<AnyWindowHandle>> {
+    let task = cx.open_window(
+        WindowOptions {
+            titlebar: None,
+            window_bounds: Some(WindowBounds::Windowed(Bounds {
+                origin: point(px(0.), px(0.)),
+                size: guess,
+            })),
+            focus: grab,
+            app_id: Some("gpui-shell".to_string()),
+            window_background: WindowBackgroundAppearance::Transparent,
+            kind: WindowKind::AnchoredPopup(PopupOptions {
+                parent,
+                anchor_rect: anchor,
+                anchor: PopupAnchor::Bottom,
+                gravity: PopupGravity::Bottom,
+                constraint_adjustment: PopupConstraintAdjustment::SLIDE_X
+                    | PopupConstraintAdjustment::FLIP_Y,
+                // popup_gap = 4 en ironbar.
+                offset: point(px(0.), px(4.)),
+                grab,
+            }),
+            ..Default::default()
+        },
+        move |_, cx| {
+            let content = content(cx);
+            cx.new(|_| Frame { content })
+        },
+    );
+    cx.spawn(async move |_| Ok(task.await?.into()))
+}
+
+const TOOLTIP_DELAY: Duration = Duration::from_millis(400);
+
+/// Hover sobre un módulo: true = programa el tooltip, false = lo cierra.
+pub fn hover(hovered: bool, rect: &Rect, content: &Content, window: &Window, cx: &mut App) {
+    let id = Rc::as_ptr(rect) as usize;
+    let s = state(cx);
+    // Al pasar de un módulo a otro, el "salí" del anterior puede llegar después del
+    // "entré" del nuevo: solo el dueño puede cancelar su tooltip.
+    if !hovered && s.owner != id {
+        return;
+    }
+    s.owner = if hovered { id } else { 0 };
+    s.generation += 1;
+    let generation = s.generation;
+    if let Some(old) = s.tooltip.take() {
+        close(old, cx);
+    }
+    // Con un menú abierto no se muestran tooltips.
+    let menu = state(cx).menu;
+    if !hovered || menu.is_some_and(|(_, h)| alive(h, cx)) {
+        return;
+    }
+    let (parent, anchor, content) = (window.window_handle(), rect.get(), content.clone());
+    cx.spawn(async move |cx| {
+        cx.background_executor().timer(TOOLTIP_DELAY).await;
+        let task = cx.update(|cx| {
+            (state(cx).generation == generation)
+                .then(|| open(parent, anchor, size(px(200.), px(24.)), false, content, cx))
+        });
+        let Some(task) = task else { return };
+        let Ok(handle) = task.await else { return };
+        cx.update(|cx| {
+            if state(cx).generation == generation {
+                state(cx).tooltip = Some(handle);
+            } else {
+                close(handle, cx);
+            }
+        });
+    })
+    .detach();
+}
+
+fn alive(handle: AnyWindowHandle, cx: &mut App) -> bool {
+    handle.update(cx, |_, _, _| ()).is_ok()
+}
+
+/// Cierra tooltip y menú (clic en la barra fuera del módulo del menú).
+pub fn close_all(cx: &mut App) {
+    let s = state(cx);
+    s.generation += 1;
+    let (tooltip, menu) = (s.tooltip.take(), s.menu.take());
+    for h in tooltip.into_iter().chain(menu.map(|(_, h)| h)) {
+        close(h, cx);
+    }
+}
+
+/// Clic (mouse down) en un módulo con menú: lo abre, o lo cierra si ya estaba abierto.
+pub fn toggle_menu(
+    key: &'static str,
+    rect: &Rect,
+    guess: Size<Pixels>,
+    content: &Content,
+    window: &Window,
+    cx: &mut App,
+) {
+    let menu = state(cx).menu;
+    let was_open = menu.is_some_and(|(k, h)| k == key && alive(h, cx));
+    close_all(cx);
+    if was_open {
+        return;
+    }
+    let task = open(window.window_handle(), rect.get(), guess, true, content.clone(), cx);
+    cx.spawn(async move |cx| {
+        if let Ok(handle) = task.await {
+            cx.update(|cx| state(cx).menu = Some((key, handle)));
+        }
+    })
+    .detach();
+}

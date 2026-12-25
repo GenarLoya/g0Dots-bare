@@ -18,7 +18,7 @@ use gpui::{
 use std::{cell::Cell, rc::Rc};
 
 pub const HEIGHT: f32 = 26.;
-const FONT: &str = "JetBrainsMono Nerd Font";
+pub const FONT: &str = "JetBrainsMono Nerd Font";
 
 pub struct Bar {
     workspaces: AnyView,
@@ -97,6 +97,10 @@ impl Render for Bar {
             .text_size(px(12.))
             .font_weight(FontWeight::BOLD)
             .text_color(t.fg)
+            // Un clic en cualquier parte de la barra cierra los popups abiertos (los
+            // módulos con menú paran la propagación para gestionar el suyo).
+            .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| crate::popup::close_all(cx))
+            .on_mouse_down(gpui::MouseButton::Right, |_, _, cx| crate::popup::close_all(cx))
             // Sin saltos de línea: así el ancho mínimo de cada lado es su contenido.
             .whitespace_nowrap()
             // Izquierda y derecha con flex_1: el reloj queda centrado; si un lado no cabe

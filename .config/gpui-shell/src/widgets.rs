@@ -1,27 +1,51 @@
 //! Piezas visuales compartidas por los módulos.
 
 use crate::theme::Theme;
-use gpui::{App, Hsla, IntoElement, ParentElement, SharedString, Styled, div, px};
+use gpui::{
+    App, Hsla, IntoElement, ParentElement, PathBuilder, SharedString, Styled,
+    canvas, div, point, px,
+};
+use std::f32::consts::{FRAC_PI_2, TAU};
 
 /// Etiqueta en color de acento ("CPU", "MEM", ...).
 pub fn label(text: impl Into<SharedString>, cx: &App) -> impl IntoElement {
     div().text_color(cx.global::<Theme>().accent).child(text.into())
 }
 
-/// Barra de 10 segmentos (equivalente a ■■■━━━━━━━ de status.sh): `filled` llenos de
-/// 0..=10, todos del mismo `color`.
-pub fn segments(filled: usize, color: Hsla) -> impl IntoElement {
-    div()
-        .flex()
-        .items_center()
-        .gap(px(1.))
-        .children((0..10).map(move |i| {
-            let on = i < filled;
-            div()
-                .w(px(5.))
-                .h(if on { px(6.) } else { px(2.) })
-                .bg(color)
-        }))
+/// Anillo de progreso: `pct` 0..=100 en sentido horario desde arriba, en `color`, sobre
+/// una pista tenue del mismo color (sustituye a las barras ■━ de status.sh).
+pub fn ring(pct: u32, color: Hsla) -> impl IntoElement {
+    const SIZE: f32 = 14.;
+    const STROKE: f32 = 2.5;
+    let frac = pct.min(100) as f32 / 100.;
+    canvas(
+        |_, _, _| (),
+        move |b, _, window, _| {
+            let r = (b.size.width.min(b.size.height) - px(STROKE)) / 2.;
+            let c = b.center();
+            // Arco como polilínea fina (≈ 64 tramos por vuelta): suave a este tamaño.
+            let arc = |from: f32, to: f32| {
+                let n = (((to - from) * 64.).ceil() as usize).max(2);
+                let mut path = PathBuilder::stroke(px(STROKE));
+                for i in 0..=n {
+                    let a = (from + (to - from) * i as f32 / n as f32) * TAU - FRAC_PI_2;
+                    let pt = point(c.x + r * a.cos(), c.y + r * a.sin());
+                    if i == 0 { path.move_to(pt) } else { path.line_to(pt) }
+                }
+                path.build().ok()
+            };
+            if let Some(track) = arc(0., 1.) {
+                window.paint_path(track, Hsla { a: color.a * 0.25, ..color });
+            }
+            if frac > 0. {
+                if let Some(fill) = arc(0., frac) {
+                    window.paint_path(fill, color);
+                }
+            }
+        },
+    )
+    .w(px(SIZE))
+    .h(px(SIZE))
 }
 
 /// Módulo "etiqueta + valor" de la derecha.
