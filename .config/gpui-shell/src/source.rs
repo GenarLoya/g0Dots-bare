@@ -19,6 +19,9 @@ pub fn watch<E: 'static, T: Send + 'static>(
     apply: impl Fn(&mut E, T, &mut Context<E>) + 'static,
 ) {
     let (tx, mut rx) = mpsc::unbounded();
+    // Al liberarse la entidad se cierra el canal: el hilo lo ve (`is_closed`) y termina.
+    let closer = tx.clone();
+    cx.on_release(move |_, _| closer.close_channel()).detach();
     std::thread::Builder::new()
         .name(format!("gpui-shell-{name}"))
         .spawn(move || producer(tx))
@@ -47,6 +50,10 @@ pub fn poll<E: 'static, T: Send + Clone + PartialEq + 'static>(
         move |tx| {
             let mut last: Option<T> = None;
             loop {
+                // La entidad ya no existe (p. ej. el panel se cerró): el hilo termina.
+                if tx.is_closed() {
+                    return;
+                }
                 let v = read();
                 if last.as_ref() != Some(&v) {
                     if tx.unbounded_send(v.clone()).is_err() {

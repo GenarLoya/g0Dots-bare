@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ethernet (systemd-networkd) para el menú WiFi de Walker.
+# Ethernet (systemd-networkd) para el panel de control de gpui-shell.
 #   ethernet.sh status  -> "<estado>\t<1|0>"  (1 = encendido)
 #   ethernet.sh toggle  -> apaga/enciende las interfaces ethernet gestionadas
 #

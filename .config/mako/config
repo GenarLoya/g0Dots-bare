@@ -19,3 +19,7 @@ layer=overlay
 [urgency=critical]
 border-color=#ff6767
 default-timeout=7000
+
+# No molestar (mosaico "Focus" del panel de gpui-shell: makoctl mode -t do-not-disturb).
+[mode=do-not-disturb]
+invisible=1

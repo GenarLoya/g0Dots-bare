@@ -23,7 +23,7 @@ fn volume() -> Option<u32> {
 }
 
 pub struct Volume {
-    pct: Option<u32>,
+    pub(crate) pct: Option<u32>,
     /// Desplazamiento acumulado del touchpad (píxeles) hasta completar un paso.
     scroll: f32,
 }
@@ -78,6 +78,11 @@ impl Volume {
     }
 
     fn on_scroll(&mut self, ev: &ScrollEvent, _: &mut Window, _: &mut Context<Self>) {
+        self.scroll_by(ev);
+    }
+
+    /// Rueda/touchpad -> ±5% por paso (también desde la bandeja).
+    pub(crate) fn scroll_by(&mut self, ev: &ScrollEvent) {
         // y > 0 = rueda hacia arriba.
         let steps = match ev.delta {
             ScrollDelta::Lines(p) => p.y.signum() as i32,

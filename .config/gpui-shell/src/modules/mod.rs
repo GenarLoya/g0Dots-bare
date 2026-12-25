@@ -7,4 +7,5 @@ pub mod calendar;
 pub mod clock;
 pub mod launcher;
 pub mod system;
+pub mod tray;
 pub mod workspaces;

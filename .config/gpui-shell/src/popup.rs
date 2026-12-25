@@ -7,7 +7,10 @@
 //! Cada popup se abre con un tamaño aproximado y, tras el primer layout, se ajusta al
 //! tamaño natural de su contenido (Window::resize -> xdg_popup.reposition).
 
-use crate::theme::Theme;
+use crate::{
+    panel::{Panel, View},
+    theme::Theme,
+};
 use gpui::{
     AnyView, AnyWindowHandle, App, Bounds, Context, FontWeight, Global, IntoElement, Pixels,
     Render, SharedString, Size, Window, WindowBackgroundAppearance, WindowBounds, WindowKind,
@@ -58,6 +61,9 @@ struct Popups {
     /// Módulo (dirección de su Rect) dueño del tooltip actual o pendiente.
     owner: usize,
     menu: Option<(&'static str, AnyWindowHandle)>,
+    /// Barra y bandeja, para abrir el panel sin clic (atajo: `gpui-shell panel …`).
+    bar: Option<AnyWindowHandle>,
+    tray: Option<Rect>,
 }
 
 impl Global for Popups {}
@@ -226,22 +232,62 @@ pub fn debug_destroy_menu(cx: &mut App) {
     }
 }
 
-/// Clic (mouse down) en NET/BT: abre el panel de control bajo el módulo, o lo cierra
-/// si ya estaba abierto (desde cualquiera de los dos).
-pub fn toggle_panel(rect: &Rect, window: &Window, cx: &mut App) {
-    let menu = state(cx).menu;
-    let was_open = menu.is_some_and(|(k, h)| k == "panel" && alive(h, cx));
-    close_all(cx);
-    if was_open {
-        return;
-    }
-    let task = crate::panel::open(window.window_handle(), rect.get(), window.viewport_size(), cx);
+fn open_panel(parent: AnyWindowHandle, tray: Bounds<Pixels>, bar: Size<Pixels>, view: View, grab: bool, cx: &mut App) {
+    let task = crate::panel::open(parent, tray, bar, view, grab, cx);
     cx.spawn(async move |cx| {
         if let Ok(handle) = task.await {
             cx.update(|cx| state(cx).menu = Some(("panel", handle)));
         }
     })
     .detach();
+}
+
+fn open_panel_view(cx: &mut App) -> Option<gpui::WindowHandle<Panel>> {
+    let menu = state(cx).menu;
+    menu.filter(|(k, h)| *k == "panel" && alive(*h, cx))
+        .and_then(|(_, h)| h.downcast::<Panel>())
+}
+
+/// Clic (mouse down) en la bandeja: abre el panel de control, o lo cierra si ya estaba
+/// abierto.
+pub fn toggle_panel(rect: &Rect, window: &Window, cx: &mut App) {
+    let was_open = open_panel_view(cx).is_some();
+    close_all(cx);
+    if !was_open {
+        open_panel(window.window_handle(), rect.get(), window.viewport_size(), View::Main, true, cx);
+    }
+}
+
+pub fn register_bar(bar: AnyWindowHandle, cx: &mut App) {
+    state(cx).bar = Some(bar);
+}
+
+pub fn register_tray(tray: Rect, cx: &mut App) {
+    state(cx).tray = Some(tray);
+}
+
+/// Atajo de teclado: abre el panel en `view`; si ya está abierto en esa vista lo cierra
+/// y si está en otra, cambia de vista. Sin clic no hay grab (ver panel.rs).
+pub fn command_panel(view: View, cx: &mut App) {
+    if let Some(handle) = open_panel_view(cx) {
+        let current = handle.update(cx, |p, _, _| p.view()).ok();
+        if current == Some(view) {
+            close_all(cx);
+        } else {
+            let _ = handle.update(cx, |p, _, cx| p.set_view(view, cx));
+        }
+        return;
+    }
+    close_all(cx);
+    let (Some(bar), tray) = (state(cx).bar, state(cx).tray.clone()) else { return };
+    let tray = tray.map(|r| r.get()).unwrap_or_default();
+    let Ok(size) = bar.update(cx, |_, window, _| window.viewport_size()) else { return };
+    open_panel(bar, tray, size, view, false, cx);
+}
+
+/// El panel se ha recreado (para tomar el grab): `handle` es el nuevo.
+pub fn replace_menu(key: &'static str, handle: AnyWindowHandle, cx: &mut App) {
+    state(cx).menu = Some((key, handle));
 }
 
 /// Clic (mouse down) en un módulo con menú: lo abre, o lo cierra si ya estaba abierto.

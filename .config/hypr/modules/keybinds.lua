@@ -25,9 +25,9 @@ hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(programs.clipboard))
 -- Power menu (~/.config/elephant/menus/power.toml)
 hl.bind(mainMod .. " + SHIFT + ESCAPE", hl.dsp.exec_cmd(programs.powermenu))
 
--- WiFi (iwd) y Bluetooth (BlueZ): menús de Walker con notificaciones
-hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("walker -m menus:wifi"))
-hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("walker -m menus:bluetooth"))
+-- WiFi (iwd) y Bluetooth (BlueZ): vistas del panel de control de gpui-shell
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("~/.local/bin/gpui-shell panel wifi"))
+hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("~/.local/bin/gpui-shell panel bluetooth"))
 
 -- Fondos de pantalla (~/.config/elephant/menus/wallpaper.lua)
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("walker -m menus:wallpaper -t wallpaper"))

@@ -1,46 +1,40 @@
-//! Bluetooth: OFF / ON / nº de dispositivos conectados (bluetoothctl, cada 5 s).
+//! Bluetooth: OFF / ON / nº de dispositivos conectados (backend D-Bus, net.rs).
 //! Clic: menú de dispositivos de Walker; clic derecho: encender/apagar.
 
 use crate::{
     popup::{self, Content, Rect},
-    source::{output, poll},
     widgets::{icon, run},
 };
 use gpui::{Context, IntoElement, MouseButton, Render, Window, div, prelude::*};
-use std::time::Duration;
 
 #[derive(Clone, PartialEq)]
-enum Bt {
+pub(crate) enum Bt {
     Off,
     On(usize),
 }
 
-fn read() -> Bt {
-    let powered = output("bluetoothctl", &["show"])
-        .is_some_and(|s| s.lines().any(|l| l.trim() == "Powered: yes"));
-    if !powered {
-        return Bt::Off;
-    }
-    let n = output("bluetoothctl", &["devices", "Connected"])
-        .map(|s| s.lines().filter(|l| l.starts_with("Device")).count())
-        .unwrap_or(0);
-    Bt::On(n)
-}
-
 pub struct Bluetooth {
-    state: Bt,
+    pub(crate) state: Bt,
     rect: Rect,
     tooltip: Content,
 }
 
 impl Bluetooth {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        poll(cx, "bt", Duration::from_secs(5), read, |this: &mut Self, v, cx| {
-            this.state = v;
-            cx.notify();
-        });
+        // Del backend de D-Bus (net.rs): al instante, sin sondear.
+        let net = cx.global::<crate::net::NetEntity>().0.clone();
+        let from = |n: &crate::net::NetState| if n.bt_on { Bt::On(n.bt_connected()) } else { Bt::Off };
+        let state = from(&net.read(cx).state);
+        cx.observe(&net, move |this: &mut Self, net, cx| {
+            let v = from(&net.read(cx).state);
+            if this.state != v {
+                this.state = v;
+                cx.notify();
+            }
+        })
+        .detach();
         Bluetooth {
-            state: Bt::Off,
+            state,
             rect: popup::rect(),
             tooltip: popup::text(|| "Click: devices · Right click: on/off".into()),
         }

@@ -5,8 +5,10 @@
 
 mod bar;
 mod modules;
+mod net;
 mod panel;
 mod popup;
+mod shared;
 mod source;
 mod theme;
 mod widgets;
@@ -17,12 +19,73 @@ use gpui::{
 };
 use gpui_platform::application;
 
+/// Socket de órdenes: `gpui-shell panel [main|wifi|bluetooth]` habla con la barra que
+/// está en marcha (atajos de Hyprland).
+fn socket_path() -> std::path::PathBuf {
+    let dir = std::env::var_os("XDG_RUNTIME_DIR").unwrap_or_else(|| "/tmp".into());
+    std::path::PathBuf::from(dir).join("gpui-shell.sock")
+}
+
+fn send_command(args: &[String]) -> ! {
+    use std::io::Write;
+    let line = args.join(" ");
+    match std::os::unix::net::UnixStream::connect(socket_path()) {
+        Ok(mut s) => {
+            let _ = writeln!(s, "{line}");
+            std::process::exit(0)
+        }
+        Err(e) => {
+            eprintln!("gpui-shell no está en marcha: {e}");
+            std::process::exit(1)
+        }
+    }
+}
+
+/// Escucha órdenes en el socket y las aplica en el hilo de la interfaz.
+fn listen(cx: &mut App) {
+    use futures::StreamExt;
+    use std::io::BufRead;
+    let path = socket_path();
+    let _ = std::fs::remove_file(&path);
+    let Ok(listener) = std::os::unix::net::UnixListener::bind(&path) else {
+        log::warn!("no se pudo crear {}", path.display());
+        return;
+    };
+    let (tx, mut rx) = futures::channel::mpsc::unbounded::<String>();
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            let mut line = String::new();
+            if std::io::BufReader::new(stream).read_line(&mut line).is_ok() {
+                let _ = tx.unbounded_send(line.trim().to_string());
+            }
+        }
+    });
+    cx.spawn(async move |cx| {
+        while let Some(line) = rx.next().await {
+            let mut words = line.split_whitespace();
+            if words.next() == Some("panel") {
+                if let Some(view) = panel::View::parse(words.next().unwrap_or("")) {
+                    cx.update(|cx| popup::command_panel(view, cx));
+                }
+            }
+        }
+    })
+    .detach();
+}
+
 fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if !args.is_empty() {
+        send_command(&args);
+    }
     // Nombres de mes/día del reloj según LC_TIME del entorno.
     unsafe { libc::setlocale(libc::LC_TIME, c"".as_ptr()) };
 
     application().run(|cx: &mut App| {
         theme::Theme::init(cx);
+        cx.set_global(shared::Pins::load());
+        net::init(cx);
+        listen(cx);
 
         let handle = cx.open_window(
             WindowOptions {
@@ -55,6 +118,7 @@ fn main() {
         });
         cx.spawn(async move |cx| {
             let Ok(handle) = handle.await else { return };
+            cx.update(|cx| popup::register_bar(handle.into(), cx));
             let Some((x0, x1)) = debug else { return };
             cx.background_executor().timer(std::time::Duration::from_millis(1500)).await;
             let _ = handle.update(cx, |_, window, cx| {

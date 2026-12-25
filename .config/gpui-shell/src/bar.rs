@@ -1,4 +1,7 @@
-//! La barra: [lanzador][workspaces]      [reloj]      [bt][red][vol][bat][mem][cpu]
+//! La barra: [lanzador][workspaces]      [reloj]      [estadísticas fijadas][bandeja]
+//!
+//! La bandeja abre el panel de control (crate::panel); las estadísticas solo salen en
+//! la barra si se fijan desde el panel (crate::shared::Pins).
 
 use crate::{
     modules::{
@@ -7,8 +10,10 @@ use crate::{
         clock::Clock,
         launcher::launcher,
         system::{Battery, Cpu, Memory, Network},
+        tray::Tray,
         workspaces::Workspaces,
     },
+    shared::{Pins, Shared, Stat},
     theme::Theme,
 };
 use gpui::{
@@ -23,8 +28,7 @@ pub const FONT: &str = "JetBrainsMono Nerd Font";
 pub struct Bar {
     workspaces: AnyView,
     clock: AnyView,
-    /// Módulos de la derecha, en orden.
-    right: Vec<AnyView>,
+    tray: AnyView,
     /// Ancho natural (medido en el frame anterior) de cada lado.
     left_w: Rc<Cell<Pixels>>,
     right_w: Rc<Cell<Pixels>>,
@@ -63,17 +67,20 @@ fn measured(
 
 impl Bar {
     pub fn new(cx: &mut Context<Self>) -> Self {
+        // Una sola entidad por fuente de datos, compartida con la bandeja y el panel.
+        let shared = Shared {
+            cpu: cx.new(Cpu::new),
+            mem: cx.new(Memory::new),
+            bat: cx.new(Battery::new),
+            vol: cx.new(Volume::new),
+            net: cx.new(Network::new),
+            bt: cx.new(Bluetooth::new),
+        };
+        cx.set_global(shared);
         Bar {
             workspaces: cx.new(Workspaces::new).into(),
             clock: cx.new(Clock::new).into(),
-            right: vec![
-                cx.new(Bluetooth::new).into(),
-                cx.new(Network::new).into(),
-                cx.new(Volume::new).into(),
-                cx.new(Battery::new).into(),
-                cx.new(Memory::new).into(),
-                cx.new(Cpu::new).into(),
-            ],
+            tray: cx.new(Tray::new).into(),
             left_w: Rc::new(Cell::new(px(0.))),
             right_w: Rc::new(Cell::new(px(0.))),
         }
@@ -83,6 +90,18 @@ impl Bar {
 impl Render for Bar {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let bar = cx.entity().downgrade();
+        // Derecha: las estadísticas fijadas y, al final, la bandeja.
+        let s = cx.global::<Shared>();
+        let mut right: Vec<AnyView> = Pins::pinned(cx)
+            .into_iter()
+            .map(|stat| match stat {
+                Stat::Vol => s.vol.clone().into(),
+                Stat::Bat => s.bat.clone().into(),
+                Stat::Mem => s.mem.clone().into(),
+                Stat::Cpu => s.cpu.clone().into(),
+            })
+            .collect();
+        right.push(self.tray.clone());
         let t = cx.global::<Theme>();
 
         div()
@@ -138,7 +157,7 @@ impl Render for Bar {
                             // Separación mínima con el reloj cuando este lado lo empuja.
                             .pl(px(12.))
                             .pr(px(4.))
-                            .children(self.right.iter().cloned()),
+                            .children(right),
                         self.right_w.clone(),
                         bar,
                     )),

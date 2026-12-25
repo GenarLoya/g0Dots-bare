@@ -167,11 +167,11 @@ python3 "$HOME/.config/scripts/theme.py" apply >/dev/null 2>&1 || true
 # Bluetooth.
 sudo systemctl enable --now bluetooth.service 2>/dev/null || true
 
-# Red: iwd gestiona el WiFi (menú de Walker / impala).
+# Red: iwd gestiona el WiFi (panel de control de gpui-shell / impala).
 sudo systemctl enable --now iwd.service 2>/dev/null || true
 
 # Polkit: permite al grupo wheel subir/bajar interfaces de systemd-networkd sin
-# contraseña (opción "Turn Ethernet off/on" del menú WiFi de Walker).
+# contraseña (interruptor de Ethernet del panel de control de gpui-shell).
 POLKIT_RULE="$HOME/.config/scripts/50-networkd-wheel.rules"
 if [ -f "$POLKIT_RULE" ] && ! sudo cmp -s "$POLKIT_RULE" /etc/polkit-1/rules.d/50-networkd-wheel.rules; then
     echo "🔐 Instalando regla de polkit para networkctl up/down..."

@@ -5,7 +5,7 @@ use crate::{
     popup::{self, Content, Rect},
     source::{level, output, poll},
     theme::Theme,
-    widgets::{icon, ring, status},
+    widgets::{battery, icon, ring, status},
 };
 use gpui::{Context, IntoElement, MouseButton, Render, Window, div, prelude::*, px};
 use std::{fs, time::Duration};
@@ -17,7 +17,7 @@ fn row(children: impl IntoIterator<Item = gpui::AnyElement>) -> gpui::Div {
 // ---------------------------------------------------------------- CPU
 
 pub struct Cpu {
-    pct: u32,
+    pub(crate) pct: u32,
 }
 
 /// (idle, total) de la primera línea de /proc/stat.
@@ -80,7 +80,7 @@ impl Render for Cpu {
 
 pub struct Memory {
     /// (% usado, GiB usados)
-    used: (u32, f32),
+    pub(crate) used: (u32, f32),
 }
 
 fn meminfo() -> (u32, f32) {
@@ -138,13 +138,13 @@ impl Render for Memory {
 // ---------------------------------------------------------------- Batería
 
 #[derive(Clone, PartialEq)]
-struct BatState {
-    capacity: u32,
-    status: String,
+pub(crate) struct BatState {
+    pub(crate) capacity: u32,
+    pub(crate) status: String,
 }
 
 pub struct Battery {
-    state: Option<BatState>,
+    pub(crate) state: Option<BatState>,
 }
 
 fn battery_dir() -> Option<std::path::PathBuf> {
@@ -196,11 +196,11 @@ impl Render for Battery {
             return status("BAT", div().child("FULL"), cx).into_any_element();
         }
         let l = level(s.capacity, 11);
-        let name = if s.status == "Charging" { "BAT+" } else { "BAT" };
+        let charging = s.status == "Charging";
         status(
-            name,
+            "BAT",
             row([
-                ring(s.capacity, t.ramp_color(&t.bat, l)).into_any_element(),
+                battery(s.capacity, charging, t.ramp_color(&t.bat, l), t.fg, 10.).into_any_element(),
                 format!("{}%", s.capacity).into_any_element(),
             ]),
             cx,
@@ -212,13 +212,13 @@ impl Render for Battery {
 // ---------------------------------------------------------------- Red
 
 /// Iconos de red (Nerd Font, los mismos que el antiguo status.sh).
-const NET_OFF: &str = "\u{F092E}";
+pub(crate) const NET_OFF: &str = "\u{F092E}";
 const NET_ETH: &str = "\u{F0200}";
 const NET_WIFI: [&str; 5] = ["\u{F092F}", "\u{F091F}", "\u{F0922}", "\u{F0925}", "\u{F0928}"];
 
 pub struct Network {
     /// Icono actual (sin conexión, cable o nivel de wifi).
-    icon: &'static str,
+    pub(crate) icon: &'static str,
     rect: Rect,
     tooltip: Content,
 }
