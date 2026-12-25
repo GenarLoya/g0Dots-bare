@@ -1,5 +1,5 @@
 //! CPU, memoria, batería y red: lectura directa de /proc y /sys (sin procesos externos).
-//! Mismos cálculos, intervalos y formato que ~/.config/ironbar/scripts/status.sh.
+//! Mismos cálculos, intervalos y formato que el antiguo status.sh de ironbar.
 
 use crate::{
     popup::{self, Content, Rect},

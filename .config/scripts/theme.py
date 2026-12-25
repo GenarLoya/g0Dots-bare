@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tema de colores de ironbar, Hyprland, Walker, Ghostty y Zed.
+"""Tema de colores de la barra (gpui-shell), Hyprland, Walker, Ghostty y Zed.
 
 Dos modos (se guarda en ~/.config/theme/mode):
   aura  -> paleta Aura fija: borra los archivos generados y cada programa usa sus
@@ -15,9 +15,7 @@ Uso:
 
 Archivos generados solo en modo auto (no versionados, ver ~/.dotfiles/info/exclude).
 Si no existen, cada programa usa Aura:
-  ~/.config/ironbar/colors.css              @define-color de la barra
-  ~/.config/ironbar/scripts/colors.sh       colores de las barras ■━ de status.sh
-  ~/.config/gpui-shell/colors.json          colores de la barra GPUI (la barra vigila el
+  ~/.config/gpui-shell/colors.json          colores de la barra (la barra vigila el
                                             archivo y se recarga sola)
   ~/.config/walker/themes/dynamic/colors.css
   ~/.config/hypr/modules/colors.lua         bordes de ventana
@@ -176,7 +174,7 @@ def generate(path):
     p["cal_header"] = p["orange"]
     p["cal_today"] = p["pink"]
 
-    # Degradados de las barras de status.sh (11 pasos, índice = pct*11/100).
+    # Degradados de los anillos de la barra (11 pasos, índice = pct*11/100).
     def ramp(a, b, n):
         A, B = rgb_to_oklch(hex_to_rgb(a)), rgb_to_oklch(hex_to_rgb(b))
         out = []
@@ -252,8 +250,6 @@ def write_if_changed(path, text):
 
 
 GENERATED = [
-    CONFIG / "ironbar" / "colors.css",
-    CONFIG / "ironbar" / "scripts" / "colors.sh",
     CONFIG / "walker" / "themes" / "dynamic" / "colors.css",
     CONFIG / "hypr" / "modules" / "colors.lua",
     CONFIG / "ghostty" / "colors.ghostty",
@@ -263,21 +259,6 @@ GENERATED = [
 
 def render(p, mode):
     head = f"/* Generado por ~/.config/scripts/theme.py (modo {mode}). No editar. */\n"
-    ironbar_css = head + "".join(
-        f"@define-color {k:<12} {v};\n" for k, v in [
-            ("black", p["bg"]), ("white", p["fg"]), ("gray", p["muted"]),
-            ("purple", p["accent"]), ("green", p["green"]), ("orange", p["orange"]),
-            ("pink", p["pink"]), ("blue", p["blue"]), ("red", p["red"]),
-            ("cal_title", p["cal_title"]), ("cal_header", p["cal_header"]),
-            ("cal_today", p["cal_today"]),
-        ])
-    status_sh = (
-        f"# Generado por ~/.config/scripts/theme.py (modo {mode}). No editar.\n"
-        f"ACCENT='{p['accent']}'\n"
-        f"CPU_COLORS=({' '.join(repr(c) for c in p['cpu'])})\n"
-        f"MEM_COLORS=({' '.join(repr(c) for c in p['mem'])})\n"
-        f"BAT_COLORS=({' '.join(repr(c) for c in p['bat'])})\n"
-    ).replace('"', "'")
     walker_css = head + "".join(
         f"@define-color {k:<16} {v};\n" for k, v in [
             ("window_bg_color", p["bg"]), ("surface_color", p["surface"]),
@@ -312,28 +293,17 @@ def render(p, mode):
         "red": p["red"], "cal_title": p["cal_title"], "cal_header": p["cal_header"],
         "cal_today": p["cal_today"], "cpu": p["cpu"], "mem": p["mem"], "bat": p["bat"],
     }, indent=2) + "\n"
-    return dict(zip(GENERATED, (ironbar_css, status_sh, walker_css, hypr_lua, ghostty, gpui_shell)))
+    return dict(zip(GENERATED, (walker_css, hypr_lua, ghostty, gpui_shell)))
 
 
 def reload_apps(changed):
     quiet = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    ironbar_css, status_sh, walker_css, hypr_lua, ghostty, _gpui_shell = GENERATED
+    _walker_css, hypr_lua, ghostty, _gpui_shell = GENERATED
     if hypr_lua in changed and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         # En vivo, sin recargar toda la config: vuelve a ejecutar theme.lua, que lee
         # colors.lua o, si no existe, usa Aura.
         subprocess.run(["hyprctl", "eval", 'dofile(os.getenv("HOME") .. "/.config/hypr/modules/theme.lua")'],
                        **quiet)
-    if status_sh in changed:
-        # Reinicia los scripts de la barra (status.sh vuelve a leer colors.sh).
-        subprocess.run(["ironbar", "reload"], **quiet)
-    style = CONFIG / "ironbar" / "style.css"
-    if ironbar_css in changed and style.is_file():
-        # `ironbar reload` no relee el @import: se reescribe style.css en el mismo archivo
-        # (sin cambiar el inodo) para que su recarga automática lo vuelva a cargar todo.
-        text = style.read_text()
-        with open(style, "r+") as f:
-            f.write(text)
-            f.truncate()
     if ghostty in changed:
         # Ghostty recarga su config (y colors.ghostty) en todas sus ventanas con SIGUSR2.
         subprocess.run(["pkill", "-USR2", "-x", "ghostty"], **quiet)

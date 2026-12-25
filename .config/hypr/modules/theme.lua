@@ -2,7 +2,7 @@
 -- Managed by dotfiles
 
 -- Border colors: modules/colors.lua lo genera ~/.config/scripts/theme.py (Aura o
--- según el fondo). El borde activo es el mismo acento que el workspace activo de ironbar.
+-- según el fondo). El borde activo es el mismo acento que el workspace activo de la barra.
 -- Si aún no existe, Aura.
 -- dofile (no require) para releerlo en cada recarga de la config.
 local ok, colors = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/modules/colors.lua")

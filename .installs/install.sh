@@ -108,8 +108,7 @@ fi
 EXCLUDE="$DOTFILES/info/exclude"
 mkdir -p "$(dirname "$EXCLUDE")"
 for f in .config/machine/machine.env .config/ghostty/machine.ghostty \
-         .config/ironbar/locale/en_US.UTF-8 .config/ironbar/locale/en_US.UTF-8@ironbar \
-         .config/theme/mode .config/ironbar/colors.css .config/ironbar/scripts/colors.sh \
+         .config/theme/mode \
          .config/walker/themes/dynamic/colors.css .config/hypr/modules/colors.lua \
          .config/ghostty/colors.ghostty .config/zed/themes/dynamic.json \
          .config/gpui-shell/colors.json; do
@@ -150,18 +149,7 @@ if [ ! -f "$HOME/.config/machine/machine.env" ] && [ -f "$HOME/.config/machine/m
 fi
 
 # Scripts usados por la barra, Walker y los atajos.
-chmod +x "$HOME"/.config/scripts/*.sh "$HOME"/.config/scripts/*.py \
-         "$HOME"/.config/ironbar/scripts/*.sh 2>/dev/null || true
-
-# Ironbar: locale con días de una letra para el calendario del reloj.
-# launch.sh también lo genera si falta; aquí se deja listo de antemano.
-IRONBAR_LOCALE="$HOME/.config/ironbar/locale"
-if [ -f "$IRONBAR_LOCALE/src/en_US@ironbar" ] && [ ! -d "$IRONBAR_LOCALE/en_US.UTF-8@ironbar" ]; then
-    echo "🕒 Generando locale de ironbar..."
-    (cd "$IRONBAR_LOCALE/src" \
-        && localedef -c -i ./en_US@ironbar -f UTF-8 "$IRONBAR_LOCALE/en_US.UTF-8@ironbar" \
-        && localedef -c -i en_US -f UTF-8 "$IRONBAR_LOCALE/en_US.UTF-8") >/dev/null 2>&1 || true
-fi
+chmod +x "$HOME"/.config/scripts/*.sh "$HOME"/.config/scripts/*.py 2>/dev/null || true
 
 # Barra superior: gpui-shell (Rust + GPUI, ~/.config/gpui-shell) -> ~/.local/bin/gpui-shell.
 # La primera compilación tarda varios minutos (GPUI es grande); las siguientes, segundos.

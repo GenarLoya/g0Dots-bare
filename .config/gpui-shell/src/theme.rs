@@ -75,7 +75,7 @@ fn ramp(list: &[&str]) -> Ramp {
 }
 
 impl Default for Theme {
-    /// Aura: los mismos valores que ironbar/style.css y status.sh.
+    /// Aura: los mismos valores que usaba la config de ironbar.
     fn default() -> Self {
         Theme {
             bg: c("15141b"),
