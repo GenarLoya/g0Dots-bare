@@ -4,8 +4,8 @@
 
 -- https://wiki.hypr.land/Configuring/Basics/Autostart/
 hl.on("hyprland.start", function()
-    -- Barra: ironbar (~/.config/ironbar).
-    hl.exec_cmd("~/.config/ironbar/scripts/launch.sh")
+    -- Barra: gpui-shell (~/.config/gpui-shell, binario en ~/.local/bin).
+    hl.exec_cmd("~/.local/bin/gpui-shell")
     hl.exec_cmd("~/.config/hypr/scripts/start-graphical-session.sh")
     hl.exec_cmd("awww-daemon")
     -- Notificaciones (WiFi, Bluetooth, etc.)

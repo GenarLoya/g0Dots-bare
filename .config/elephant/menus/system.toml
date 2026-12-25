@@ -5,14 +5,14 @@ icon = "󰒓"
 action = "%VALUE%"
 
 [[entries]]
-text = "Restart Ironbar"
+text = "Restart Bar"
 icon = "󰑐"
-keywords = ["ironbar", "restart", "reiniciar", "bar"]
-value = "~/.config/scripts/restart-ironbar.sh"
+keywords = ["bar", "barra", "gpui-shell", "restart", "reiniciar"]
+value = "~/.config/scripts/restart-bar.sh"
 
 [[entries]]
 text = "Theme: from wallpaper"
-subtext = "Ironbar, Hyprland, Walker and Ghostty colors from the wallpaper"
+subtext = "Bar, Hyprland, Walker and Ghostty colors from the wallpaper"
 icon = "󰸌"
 keywords = ["theme", "tema", "colors", "colores", "wallpaper", "auto"]
 value = "~/.config/scripts/theme.py set auto"

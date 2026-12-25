@@ -43,7 +43,6 @@ echo "📦 Instalando dependencias..."
 # --needed: no reinstala lo que ya está al día.
 paru -S --needed --sudoloop - < <(cat << 'EOF'
 hyprland
-ironbar
 satty
 grim
 slurp
@@ -82,6 +81,14 @@ mako
 libnotify
 imagemagick
 python
+rustup
+pkgconf
+wayland
+libxkbcommon
+libxcb
+libxkbcommon-x11
+vulkan-icd-loader
+fontconfig
 EOF
 )
 
@@ -142,7 +149,7 @@ if [ ! -f "$HOME/.config/machine/machine.env" ] && [ -f "$HOME/.config/machine/m
     echo "📝 Creado ~/.config/machine/machine.env (ajústalo para esta máquina)"
 fi
 
-# Scripts usados por ironbar, Walker y los atajos.
+# Scripts usados por la barra, Walker y los atajos.
 chmod +x "$HOME"/.config/scripts/*.sh "$HOME"/.config/scripts/*.py \
          "$HOME"/.config/ironbar/scripts/*.sh 2>/dev/null || true
 
@@ -156,7 +163,15 @@ if [ -f "$IRONBAR_LOCALE/src/en_US@ironbar" ] && [ ! -d "$IRONBAR_LOCALE/en_US.U
         && localedef -c -i en_US -f UTF-8 "$IRONBAR_LOCALE/en_US.UTF-8") >/dev/null 2>&1 || true
 fi
 
-# Colores de ironbar/Hyprland/Walker/Ghostty/Zed (generados, no versionados). Arranca en Aura;
+# Barra superior: gpui-shell (Rust + GPUI, ~/.config/gpui-shell) -> ~/.local/bin/gpui-shell.
+# La primera compilación tarda varios minutos (GPUI es grande); las siguientes, segundos.
+if [ -f "$HOME/.config/gpui-shell/Cargo.toml" ]; then
+    echo "🦀 Compilando gpui-shell (la barra)..."
+    cargo --version >/dev/null 2>&1 || rustup default stable
+    cargo install --path "$HOME/.config/gpui-shell" --locked --root "$HOME/.local"
+fi
+
+# Colores de la barra/Hyprland/Walker/Ghostty/Zed (generados, no versionados). Arranca en Aura;
 # "Theme: from wallpaper" en Walker los calcula según el fondo.
 [ -f "$HOME/.config/theme/mode" ] || { mkdir -p "$HOME/.config/theme"; echo aura > "$HOME/.config/theme/mode"; }
 python3 "$HOME/.config/scripts/theme.py" apply >/dev/null 2>&1 || true
@@ -201,8 +216,9 @@ echo "  ✅ Instalación completa!"
 echo "=========================================="
 echo ""
 echo "Notas:"
-echo "  - ironbar, Elephant, Walker y mako arrancan solos desde ~/.config/hypr/modules/autostart.lua"
-echo "  - Reiniciar la barra: ~/.config/ironbar/scripts/launch.sh (no 'ironbar' a secas)"
+echo "  - gpui-shell (la barra), Elephant, Walker y mako arrancan solos desde ~/.config/hypr/modules/autostart.lua"
+echo "  - Reiniciar la barra: ~/.config/scripts/restart-bar.sh · tras cambiar su código:"
+echo "      cargo install --path ~/.config/gpui-shell --locked --root ~/.local"
 echo "  - Ajusta ~/.config/machine/machine.env (teclado, fuente) y haz: hyprctl reload"
 echo "  - Atajos: Mod+Space launcher · Mod+V clipboard · Mod+Shift+Esc power"
 echo "            Mod+Shift+N WiFi · Mod+Shift+B Bluetooth · Mod+Shift+S captura"
