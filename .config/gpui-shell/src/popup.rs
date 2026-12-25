@@ -232,8 +232,8 @@ pub fn debug_destroy_menu(cx: &mut App) {
     }
 }
 
-fn open_panel(parent: AnyWindowHandle, tray: Bounds<Pixels>, bar: Size<Pixels>, view: View, grab: bool, cx: &mut App) {
-    let task = crate::panel::open(parent, tray, bar, view, grab, cx);
+fn open_panel(parent: AnyWindowHandle, tray: Bounds<Pixels>, bar: Size<Pixels>, view: View, cx: &mut App) {
+    let task = crate::panel::open(parent, tray, bar, view, cx);
     cx.spawn(async move |cx| {
         if let Ok(handle) = task.await {
             cx.update(|cx| state(cx).menu = Some(("panel", handle)));
@@ -254,7 +254,7 @@ pub fn toggle_panel(rect: &Rect, window: &Window, cx: &mut App) {
     let was_open = open_panel_view(cx).is_some();
     close_all(cx);
     if !was_open {
-        open_panel(window.window_handle(), rect.get(), window.viewport_size(), View::Main, true, cx);
+        open_panel(window.window_handle(), rect.get(), window.viewport_size(), View::Main, cx);
     }
 }
 
@@ -267,7 +267,7 @@ pub fn register_tray(tray: Rect, cx: &mut App) {
 }
 
 /// Atajo de teclado: abre el panel en `view`; si ya está abierto en esa vista lo cierra
-/// y si está en otra, cambia de vista. Sin clic no hay grab (ver panel.rs).
+/// y si está en otra, cambia de vista.
 pub fn command_panel(view: View, cx: &mut App) {
     if let Some(handle) = open_panel_view(cx) {
         let current = handle.update(cx, |p, _, _| p.view()).ok();
@@ -282,12 +282,7 @@ pub fn command_panel(view: View, cx: &mut App) {
     let (Some(bar), tray) = (state(cx).bar, state(cx).tray.clone()) else { return };
     let tray = tray.map(|r| r.get()).unwrap_or_default();
     let Ok(size) = bar.update(cx, |_, window, _| window.viewport_size()) else { return };
-    open_panel(bar, tray, size, view, false, cx);
-}
-
-/// El panel se ha recreado (para tomar el grab): `handle` es el nuevo.
-pub fn replace_menu(key: &'static str, handle: AnyWindowHandle, cx: &mut App) {
-    state(cx).menu = Some((key, handle));
+    open_panel(bar, tray, size, view, cx);
 }
 
 /// Clic (mouse down) en un módulo con menú: lo abre, o lo cierra si ya estaba abierto.
