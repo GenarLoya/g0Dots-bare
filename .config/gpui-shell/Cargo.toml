@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 anyhow = "1.0.105"
+futures = "0.3.34"
 gpui = "0.3.0"
 gpui_platform = { version = "0.3.0", features = ["wayland"] }
 libc = "0.2.192"

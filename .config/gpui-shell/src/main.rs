@@ -5,6 +5,7 @@
 
 mod bar;
 mod modules;
+mod source;
 mod theme;
 mod widgets;
 

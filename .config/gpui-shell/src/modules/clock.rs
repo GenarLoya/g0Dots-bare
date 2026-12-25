@@ -4,7 +4,7 @@
 use gpui::{Context, IntoElement, Render, SharedString, Window, div, prelude::*};
 use std::{ffi::CString, time::Duration};
 
-const FORMAT: &str = "%H:%M \u{F0B67} %Y, %d %B - %A";
+const FORMAT: &str = "\u{F017} %H:%M \u{F0B67} %Y, %d %B - %A";
 
 pub struct Clock {
     text: SharedString,
