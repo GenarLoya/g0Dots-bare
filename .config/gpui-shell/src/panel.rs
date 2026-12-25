@@ -100,7 +100,6 @@ struct Data {
 /// Lo que el panel lee por su cuenta (rápido: sin scripts).
 #[derive(Clone, PartialEq, Default)]
 struct Local {
-    dnd: bool,
     theme_auto: bool,
     mic_muted: bool,
     brightness: Option<u32>,
@@ -119,7 +118,6 @@ impl Data {
     }
 
     fn set_local(&mut self, l: Local) {
-        self.dnd = l.dnd;
         self.theme_auto = l.theme_auto;
         self.mic_muted = l.mic_muted;
         self.brightness = l.brightness;
@@ -137,7 +135,6 @@ fn brightness() -> Option<u32> {
 
 fn read_local() -> Local {
     Local {
-        dnd: command_ok("makoctl", &["mode"]).is_some_and(|s| s.lines().any(|l| l == "do-not-disturb")),
         theme_auto: std::fs::read_to_string(home().join(".config/theme/mode"))
             .is_ok_and(|s| s.trim() == "auto"),
         mic_muted: command_ok("wpctl", &["get-volume", "@DEFAULT_AUDIO_SOURCE@"])
@@ -1079,6 +1076,7 @@ impl Panel {
     }
 
     fn main_view(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let dnd = crate::notify::dnd(cx);
         let d = &self.data;
         let s = cx.global::<Shared>();
         let vol = s.vol.read(cx).pct;
@@ -1130,12 +1128,12 @@ impl Panel {
                 "t-dnd",
                 "\u{F009B}",
                 "Focus",
-                if d.dnd { "Do not disturb".into() } else { "Off".into() },
-                d.dnd,
+                if dnd { "Do not disturb".into() } else { "Off".into() },
+                dnd,
                 t,
                 act(|this, cx| {
-                    this.data.dnd = !this.data.dnd;
-                    run("makoctl mode -t do-not-disturb");
+                    crate::notify::toggle_dnd(cx);
+                    this.data.dnd = crate::notify::dnd(cx);
                     cx.notify();
                 }),
                 None,

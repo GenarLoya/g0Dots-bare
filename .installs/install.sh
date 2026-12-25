@@ -77,7 +77,6 @@ elephant-calc-bin
 elephant-websearch-bin
 elephant-runner-bin
 elephant-providerlist-bin
-mako
 libnotify
 imagemagick
 python
@@ -204,7 +203,7 @@ echo "  ✅ Instalación completa!"
 echo "=========================================="
 echo ""
 echo "Notas:"
-echo "  - gpui-shell (la barra), Elephant, Walker y mako arrancan solos desde ~/.config/hypr/modules/autostart.lua"
+echo "  - gpui-shell (la barra y las notificaciones), Elephant y Walker arrancan solos desde ~/.config/hypr/modules/autostart.lua"
 echo "  - Reiniciar la barra: ~/.config/scripts/restart-bar.sh · tras cambiar su código:"
 echo "      cargo install --path ~/.config/gpui-shell --locked --root ~/.local"
 echo "  - Ajusta ~/.config/machine/machine.env (teclado, fuente) y haz: hyprctl reload"

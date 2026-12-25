@@ -4,8 +4,10 @@
 //! (Hyprland le aplica blur: ~/.config/hypr/modules/gpui-shell.lua).
 
 mod bar;
+mod liquid;
 mod modules;
 mod net;
+mod notify;
 mod panel;
 mod popup;
 mod shared;
@@ -85,6 +87,7 @@ fn main() {
         theme::Theme::init(cx);
         cx.set_global(shared::Pins::load());
         net::init(cx);
+        notify::init(cx);
         listen(cx);
 
         let handle = cx.open_window(

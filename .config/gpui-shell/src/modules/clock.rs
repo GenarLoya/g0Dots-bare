@@ -1,21 +1,21 @@
 //! Reloj del centro: " %H:%M 󰭧 %Y, %d %B - %A" (mismo formato que ironbar).
 //! Se redibuja al cambiar el minuto, no cada segundo.
-//! Hover: calendario del mes. Clic: hora con segundos + calendario navegable.
+//! Hover: gota líquida con la hora con segundos y el calendario navegable (se puede
+//! bajar el ratón hasta ella). Clic: la fija; otro clic la cierra.
 
 use super::calendar::Calendar;
 use crate::popup::{self, Content, Rect};
 use gpui::{
-    Context, IntoElement, MouseButton, Render, SharedString, Window, div, prelude::*, px, size,
+    Context, IntoElement, MouseButton, Render, SharedString, Window, div, prelude::*,
 };
-use std::{ffi::CString, rc::Rc, time::Duration};
+use std::{ffi::CString, time::Duration};
 
 const FORMAT: &str = "\u{F017} %H:%M \u{F0B67} %Y, %d %B - %A";
 
 pub struct Clock {
     text: SharedString,
     rect: Rect,
-    tooltip: Content,
-    menu: Content,
+    calendar: Content,
 }
 
 impl Clock {
@@ -44,8 +44,8 @@ impl Clock {
         Clock {
             text: format_tm(FORMAT, &now_tm()).into(),
             rect: popup::rect(),
-            tooltip: Rc::new(|cx| cx.new(|cx| Calendar::new(false, cx)).into()),
-            menu: Rc::new(|cx| cx.new(|cx| Calendar::new(true, cx)).into()),
+            // El calendario sale como gota líquida pegada a la barra.
+            calendar: Content::new(|cx| cx.new(|cx| Calendar::new(true, cx)).into()).liquid(),
         }
     }
 }
@@ -53,17 +53,17 @@ impl Clock {
 impl Render for Clock {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
         let (r1, r2) = (self.rect.clone(), self.rect.clone());
-        let (tooltip, menu) = (self.tooltip.clone(), self.menu.clone());
+        let (c1, c2) = (self.calendar.clone(), self.calendar.clone());
         popup::tracked(
             div()
                 .id("clock")
                 .cursor_pointer()
                 .child(self.text.clone())
-                .on_hover(move |h, window, cx| popup::hover(*h, &r1, &tooltip, window, cx))
+                .on_hover(move |h, window, cx| popup::hover(*h, &r1, &c1, window, cx))
                 .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                     // Que el clic no llegue a la barra (que cerraría el menú recién abierto).
                     cx.stop_propagation();
-                    popup::toggle_menu("clock", &r2, size(px(200.), px(230.)), &menu, window, cx);
+                    popup::pin(&r2, &c2, window, cx);
                 }),
             self.rect.clone(),
         )
