@@ -17,6 +17,8 @@ Archivos generados solo en modo auto (no versionados, ver ~/.dotfiles/info/exclu
 Si no existen, cada programa usa Aura:
   ~/.config/ironbar/colors.css              @define-color de la barra
   ~/.config/ironbar/scripts/colors.sh       colores de las barras ■━ de status.sh
+  ~/.config/gpui-shell/colors.json          colores de la barra GPUI (la barra vigila el
+                                            archivo y se recarga sola)
   ~/.config/walker/themes/dynamic/colors.css
   ~/.config/hypr/modules/colors.lua         bordes de ventana
   ~/.config/ghostty/colors.ghostty          colores de la terminal (si no existe, Ghostty
@@ -255,6 +257,7 @@ GENERATED = [
     CONFIG / "walker" / "themes" / "dynamic" / "colors.css",
     CONFIG / "hypr" / "modules" / "colors.lua",
     CONFIG / "ghostty" / "colors.ghostty",
+    CONFIG / "gpui-shell" / "colors.json",
 ]
 
 
@@ -302,12 +305,19 @@ def render(p, mode):
         f"selection-foreground = {p['fg']}\n"
         + "".join(f"palette = {i}={c}\n" for i, c in enumerate(ansi))
     )
-    return dict(zip(GENERATED, (ironbar_css, status_sh, walker_css, hypr_lua, ghostty)))
+    gpui_shell = json.dumps({
+        "mode": mode,
+        "bg": p["bg"], "fg": p["fg"], "gray": p["muted"], "accent": p["accent"],
+        "green": p["green"], "orange": p["orange"], "pink": p["pink"], "blue": p["blue"],
+        "red": p["red"], "cal_title": p["cal_title"], "cal_header": p["cal_header"],
+        "cal_today": p["cal_today"], "cpu": p["cpu"], "mem": p["mem"], "bat": p["bat"],
+    }, indent=2) + "\n"
+    return dict(zip(GENERATED, (ironbar_css, status_sh, walker_css, hypr_lua, ghostty, gpui_shell)))
 
 
 def reload_apps(changed):
     quiet = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    ironbar_css, status_sh, walker_css, hypr_lua, ghostty = GENERATED
+    ironbar_css, status_sh, walker_css, hypr_lua, ghostty, _gpui_shell = GENERATED
     if hypr_lua in changed and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         # En vivo, sin recargar toda la config: vuelve a ejecutar theme.lua, que lee
         # colors.lua o, si no existe, usa Aura.
@@ -327,7 +337,7 @@ def reload_apps(changed):
     if ghostty in changed:
         # Ghostty recarga su config (y colors.ghostty) en todas sus ventanas con SIGUSR2.
         subprocess.run(["pkill", "-USR2", "-x", "ghostty"], **quiet)
-    # Walker vigila los archivos del tema y recarga solo.
+    # Walker y gpui-shell vigilan sus archivos del tema y recargan solos.
 
 
 # ----------------------------------------------------------------------------

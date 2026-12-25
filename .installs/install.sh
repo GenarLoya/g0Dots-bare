@@ -104,7 +104,8 @@ for f in .config/machine/machine.env .config/ghostty/machine.ghostty \
          .config/ironbar/locale/en_US.UTF-8 .config/ironbar/locale/en_US.UTF-8@ironbar \
          .config/theme/mode .config/ironbar/colors.css .config/ironbar/scripts/colors.sh \
          .config/walker/themes/dynamic/colors.css .config/hypr/modules/colors.lua \
-         .config/ghostty/colors.ghostty .config/zed/themes/dynamic.json; do
+         .config/ghostty/colors.ghostty .config/zed/themes/dynamic.json \
+         .config/gpui-shell/colors.json; do
     grep -qxF "$f" "$EXCLUDE" 2>/dev/null || echo "$f" >> "$EXCLUDE"
 done
 
