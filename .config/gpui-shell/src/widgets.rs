@@ -48,6 +48,16 @@ pub fn ring(pct: u32, color: Hsla) -> impl IntoElement {
     .h(px(SIZE))
 }
 
+/// Módulo de solo icono (red, bluetooth): acento si está activo, gris si no.
+pub fn icon(glyph: &'static str, on: bool, cx: &App) -> impl IntoElement {
+    let t = cx.global::<Theme>();
+    div()
+        .px(px(2.))
+        .text_size(px(14.))
+        .text_color(if on { t.accent } else { t.gray })
+        .child(glyph)
+}
+
 /// Módulo "etiqueta + valor" de la derecha.
 pub fn status(name: &'static str, value: impl IntoElement, cx: &App) -> impl IntoElement {
     div()

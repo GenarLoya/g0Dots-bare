@@ -6,5 +6,6 @@ hl.layer_rule({
     match = { namespace = "gpui-shell" },
     name = "gpui-shell-blur",
     blur = true,
+    blur_popups = true, -- tooltips, calendario y panel de control
     ignore_alpha = 0.2,
 })

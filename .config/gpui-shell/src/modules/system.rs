@@ -5,9 +5,9 @@ use crate::{
     popup::{self, Content, Rect},
     source::{level, output, poll},
     theme::Theme,
-    widgets::{ring, run, status},
+    widgets::{icon, ring, status},
 };
-use gpui::{Context, IntoElement, Render, Window, div, prelude::*, px};
+use gpui::{Context, IntoElement, MouseButton, Render, Window, div, prelude::*, px};
 use std::{fs, time::Duration};
 
 fn row(children: impl IntoIterator<Item = gpui::AnyElement>) -> gpui::Div {
@@ -211,8 +211,14 @@ impl Render for Battery {
 
 // ---------------------------------------------------------------- Red
 
+/// Iconos de red (Nerd Font, los mismos que el antiguo status.sh).
+const NET_OFF: &str = "\u{F092E}";
+const NET_ETH: &str = "\u{F0200}";
+const NET_WIFI: [&str; 5] = ["\u{F092F}", "\u{F091F}", "\u{F0922}", "\u{F0925}", "\u{F0928}"];
+
 pub struct Network {
-    text: String,
+    /// Icono actual (sin conexión, cable o nivel de wifi).
+    icon: &'static str,
     rect: Rect,
     tooltip: Content,
 }
@@ -251,51 +257,26 @@ fn wifi_quality(iface: &str) -> Option<u32> {
         .map(|q| q as u32)
 }
 
-fn human_rate(bytes_per_s: u64) -> String {
-    let units = ["B", "kB", "MB", "GB"];
-    let (mut b, mut i) = (bytes_per_s as f64, 0);
-    while b >= 1000. && i < 3 {
-        b /= 1000.;
-        i += 1;
-    }
-    format!("{b:.1} {}/s", units[i])
-}
-
 impl Network {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        const EVERY: u64 = 3;
-        let mut prev: Option<(String, u64)> = None;
         poll(
             cx,
             "net",
-            Duration::from_secs(EVERY),
-            move || {
-                let Some(iface) = default_iface() else {
-                    prev = None;
-                    return "OFF".to_string();
-                };
-                if let Some(q) = wifi_quality(&iface) {
-                    prev = None;
-                    return format!("{}%", (q * 100 / 70).min(100));
-                }
-                let rx: u64 = fs::read_to_string(format!("/sys/class/net/{iface}/statistics/rx_bytes"))
-                    .ok()
-                    .and_then(|s| s.trim().parse().ok())
-                    .unwrap_or(0);
-                let rate = match &prev {
-                    Some((i, p)) if *i == iface => human_rate(rx.saturating_sub(*p) / EVERY),
-                    _ => human_rate(0),
-                };
-                prev = Some((iface, rx));
-                rate
+            Duration::from_secs(3),
+            || match default_iface() {
+                None => NET_OFF,
+                Some(iface) => match wifi_quality(&iface) {
+                    Some(q) => NET_WIFI[level((q * 100 / 70).min(100), 5)],
+                    None => NET_ETH,
+                },
             },
             |this: &mut Self, v, cx| {
-                this.text = v;
+                this.icon = v;
                 cx.notify();
             },
         );
         Network {
-            text: "—".into(),
+            icon: NET_OFF,
             rect: popup::rect(),
             tooltip: popup::text(ip_text),
         }
@@ -310,8 +291,14 @@ impl Render for Network {
                 .id("network")
                 .cursor_pointer()
                 .on_hover(move |h, window, cx| popup::hover(*h, &rect, &tooltip, window, cx))
-                .on_click(|_, _, _| run("walker -m menus:wifi"))
-                .child(status("NET", div().child(self.text.clone()), cx)),
+                .on_mouse_down(MouseButton::Left, {
+                    let rect = self.rect.clone();
+                    move |_, window, cx| {
+                        cx.stop_propagation();
+                        popup::toggle_panel(&rect, window, cx);
+                    }
+                })
+                .child(icon(self.icon, self.icon != NET_OFF, cx)),
             self.rect.clone(),
         )
     }

@@ -70,6 +70,11 @@ fn state(cx: &mut App) -> &mut Popups {
 }
 
 fn close(handle: AnyWindowHandle, cx: &mut App) {
+    // El panel se recoge con su animación y se elimina solo al terminar.
+    if let Some(panel) = handle.downcast::<crate::panel::Panel>() {
+        let _ = panel.update(cx, |p, _, cx| p.close(cx));
+        return;
+    }
     let _ = handle.update(cx, |_, window, _| window.remove_window());
 }
 
@@ -211,6 +216,32 @@ pub fn close_all(cx: &mut App) {
     for h in tooltip.into_iter().chain(menu.map(|(_, h)| h)) {
         close(h, cx);
     }
+}
+
+/// Depuración: destruye el menú abierto sin animación, como hace gpui cuando el
+/// compositor cierra un popup con grab (popup_done).
+pub fn debug_destroy_menu(cx: &mut App) {
+    if let Some((_, h)) = state(cx).menu.take() {
+        let _ = h.update(cx, |_, window, _| window.remove_window());
+    }
+}
+
+/// Clic (mouse down) en NET/BT: abre el panel de control bajo el módulo, o lo cierra
+/// si ya estaba abierto (desde cualquiera de los dos).
+pub fn toggle_panel(rect: &Rect, window: &Window, cx: &mut App) {
+    let menu = state(cx).menu;
+    let was_open = menu.is_some_and(|(k, h)| k == "panel" && alive(h, cx));
+    close_all(cx);
+    if was_open {
+        return;
+    }
+    let task = crate::panel::open(window.window_handle(), rect.get(), window.viewport_size(), cx);
+    cx.spawn(async move |cx| {
+        if let Ok(handle) = task.await {
+            cx.update(|cx| state(cx).menu = Some(("panel", handle)));
+        }
+    })
+    .detach();
 }
 
 /// Clic (mouse down) en un módulo con menú: lo abre, o lo cierra si ya estaba abierto.

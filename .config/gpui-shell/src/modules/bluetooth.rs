@@ -4,7 +4,7 @@
 use crate::{
     popup::{self, Content, Rect},
     source::{output, poll},
-    widgets::{run, status},
+    widgets::{icon, run},
 };
 use gpui::{Context, IntoElement, MouseButton, Render, Window, div, prelude::*};
 use std::time::Duration;
@@ -49,10 +49,11 @@ impl Bluetooth {
 
 impl Render for Bluetooth {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let text = match self.state {
-            Bt::Off => "OFF".to_string(),
-            Bt::On(0) => "ON".to_string(),
-            Bt::On(n) => n.to_string(),
+        // Apagado / encendido / con algún dispositivo conectado.
+        let (glyph, on) = match self.state {
+            Bt::Off => ("\u{F00B2}", false),
+            Bt::On(0) => ("\u{F00AF}", true),
+            Bt::On(_) => ("\u{F00B1}", true),
         };
         let (rect, tooltip) = (self.rect.clone(), self.tooltip.clone());
         popup::tracked(
@@ -60,9 +61,15 @@ impl Render for Bluetooth {
                 .id("bluetooth")
                 .cursor_pointer()
                 .on_hover(move |h, window, cx| popup::hover(*h, &rect, &tooltip, window, cx))
-                .on_click(|_, _, _| run("walker -m menus:bluetooth"))
+                .on_mouse_down(MouseButton::Left, {
+                    let rect = self.rect.clone();
+                    move |_, window, cx| {
+                        cx.stop_propagation();
+                        popup::toggle_panel(&rect, window, cx);
+                    }
+                })
                 .on_mouse_down(MouseButton::Right, |_, _, _| run("bluetoothctl power toggle"))
-                .child(status("BT", div().child(text), cx)),
+                .child(icon(glyph, on, cx)),
             self.rect.clone(),
         )
     }

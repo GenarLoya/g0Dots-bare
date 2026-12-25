@@ -9,6 +9,7 @@ Uso:
   wifi.py disconnect | scan | toggle
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -59,6 +60,8 @@ def notify(title, body="", ok=True):
 def reopen_menu():
     # Pequeña pausa para que la ventana anterior de Walker termine de cerrarse
     # (si no, close_when_open podría cerrar el menú recién abierto).
+    if os.environ.get("MENU_NO_REOPEN"):  # panel de gpui-shell: no reabrir Walker
+        return
     subprocess.Popen(["sh", "-c", "sleep 0.2; exec walker -m menus:wifi"],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      start_new_session=True)
